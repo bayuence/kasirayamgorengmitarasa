@@ -141,7 +141,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
     const isi = (p.isi || '').toLowerCase();
     const kat = (p.kategori || p.varian || '').toLowerCase();
     return nama.includes(q) || isi.includes(q) || kat.includes(q);
-  });
+  }).sort((a, b) => (b.harga || 0) - (a.harga || 0));
 
   const getQty = (produkId: string) => {
     const item = itemKeranjangSignal.value.find((i) => i.produkId === produkId);
@@ -459,7 +459,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
                   {/* Konten Keterangan Menu */}
                   <div class="p-2 flex-1 flex flex-col justify-between">
                     <div>
-                      <h4 class="text-[11px] font-bold text-slate-900 line-clamp-1 leading-tight">
+                      <h4 class="text-[11px] font-bold text-slate-900 leading-snug">
                         {p.paket}
                       </h4>
 
@@ -1145,11 +1145,11 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           ) : (
             itemKeranjangSignal.value.map((item) => {
               const produkInfo = produkList.find((p) => p.id === item.produkId);
-              const namaTampil = produkInfo?.varian || item.varian || 'Menu';
+              const namaTampil = produkInfo?.paket || item.paket || produkInfo?.varian || item.varian || 'Menu';
               return (
               <div key={item.produkId} class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
                 <div class="min-w-0 flex-1">
-                  <p class="text-xs font-bold text-slate-900 truncate">{namaTampil}</p>
+                  <p class="text-xs font-bold text-slate-900 leading-snug">{namaTampil}</p>
                   <p class="text-[11px] font-semibold text-slate-500 tabular-nums">
                     {formatRupiah(item.harga)} × {item.qty}
                   </p>
