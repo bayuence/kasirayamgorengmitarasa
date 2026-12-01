@@ -3,6 +3,7 @@ import { getLocalDB, type PesananItem, type ItemPesananDetail } from '../../data
 import { getTanggalLokal, formatNomorAntrean, batalkanPesananLokal } from '../../data/outbox.js';
 import { sinkronkanPesananDariSupabase } from '../../data/riwayat-sync.js';
 import { formatRupiah } from '../../util/rupiah.js';
+import { getProfilOutlet, outletAktifSignal } from '../../data/outlet.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
 import { sessionSignal } from '../../state/sesi.js';
 import { formatTanggalPanjang, formatWaktu, formatTanggalWaktu, formatStrukWaktu } from '../../util/tanggal.js';
@@ -109,7 +110,7 @@ export function LayarRiwayat() {
   });
 
   return (
-    <div style={{ padding: '16px', maxWidth: '480px', margin: '0 auto', width: '100%', paddingBottom: '80px' }}>
+    <div style={{ padding: '16px', maxWidth: '960px', margin: '0 auto', width: '100%', paddingBottom: '80px' }}>
       <div class="no-print" style={{ marginBottom: '16px' }}>
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: '4px' }}>
           Riwayat Hari Ini
@@ -209,9 +210,30 @@ export function LayarRiwayat() {
                     >
                       {formatRupiah(item.pesanan.total)}
                     </div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--muted)', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--muted)', textTransform: 'uppercase', display: 'block' }}>
                       {item.pesanan.metode}
                     </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPesananDipilih(item);
+                        setTimeout(() => window.print(), 100);
+                      }}
+                      style={{
+                        marginTop: '6px',
+                        padding: '4px 10px',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        background: '#ffffff',
+                        color: '#0f172a',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Cetak Struk
+                    </button>
                   </div>
                 </div>
               </div>
@@ -472,17 +494,35 @@ export function LayarRiwayat() {
         </div>
       )}
 
-      {/* Komponen Cetak Fisik 58 mm untuk Riwayat */}
-      {pesananDipilih && (
-        <div class="struk-print-area" style={{ display: 'none' }}>
+      {/* Komponen Cetak Fisik 58 mm / 80 mm untuk Riwayat (Mengikuti Setting Struk Cabang) */}
+      {pesananDipilih && (() => {
+        const profilStruk = getProfilOutlet(pesananDipilih.pesanan.outlet_id || outletAktifSignal.value?.id);
+        return (
+        <div class={`struk-print-area kertas-${profilStruk.ukuranKertas || '58mm'}`} style={{ display: 'none' }}>
           <div style={{ textAlign: 'center', marginBottom: '8px' }}>
-            <strong style={{ fontSize: '13px' }}>MITARASA</strong>
-            <div>Ayam Goreng Tradisional</div>
+            {profilStruk.tampilkanLogo && profilStruk.logoUrl && (
+              <img src={profilStruk.logoUrl} alt="Logo" class="logo-struk" />
+            )}
+            <strong style={{ fontSize: '13px', display: 'block', textTransform: 'uppercase' }}>
+              {profilStruk.namaToko || 'AYAM GORENG MITARASA'}
+            </strong>
+            {profilStruk.slogan && <div style={{ fontSize: '10px' }}>{profilStruk.slogan}</div>}
+            {profilStruk.alamat && <div style={{ fontSize: '10px' }}>{profilStruk.alamat}</div>}
+            {profilStruk.telepon && <div style={{ fontSize: '10px' }}>Telp: {profilStruk.telepon}</div>}
           </div>
+          {profilStruk.tampilkanAntreanBesar && (
+            <div style={{ textAlign: 'center', borderTop: '1px dashed #000', padding: '4px 0' }}>
+              <div style={{ fontSize: '10px' }}>NOMOR ANTREAN</div>
+              <strong style={{ fontSize: '20px' }}>{pesananDipilih.nomorAntrean}</strong>
+            </div>
+          )}
           <div style={{ borderTop: '1px dashed #000', borderBottom: '1px dashed #000', padding: '4px 0', margin: '4px 0' }}>
-            <div>No. Antrean: <strong>{pesananDipilih.nomorAntrean}</strong></div>
+            {!profilStruk.tampilkanAntreanBesar && (
+              <div>No. Antrean: <strong>{pesananDipilih.nomorAntrean}</strong></div>
+            )}
             {pesananDipilih.pesanan.kode_transaksi && <div>Kode: {pesananDipilih.pesanan.kode_transaksi}</div>}
             <div>Tgl: {formatStrukWaktu(pesananDipilih.pesanan.waktu)}</div>
+            {pesananDipilih.pesanan.catatan && <div>Catatan: {pesananDipilih.pesanan.catatan}</div>}
             {pesananDipilih.pesanan.status === 'batal' && (
               <div>STATUS: <strong>DIBATALKAN</strong></div>
             )}
@@ -507,8 +547,16 @@ export function LayarRiwayat() {
             <div>Bayar: {formatRupiah(pesananDipilih.pesanan.bayar)}</div>
             <div>Kembalian: {formatRupiah(pesananDipilih.pesanan.kembalian)}</div>
           </div>
+          {(profilStruk.pesanFooter || profilStruk.instagram || profilStruk.wifiInfo) && (
+            <div style={{ borderTop: '1px dashed #000', paddingTop: '4px', marginTop: '4px', textAlign: 'center', fontSize: '10px' }}>
+              {profilStruk.pesanFooter && <div>{profilStruk.pesanFooter}</div>}
+              {profilStruk.instagram && <div>IG: {profilStruk.instagram}</div>}
+              {profilStruk.wifiInfo && <div>Wi-Fi: {profilStruk.wifiInfo}</div>}
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

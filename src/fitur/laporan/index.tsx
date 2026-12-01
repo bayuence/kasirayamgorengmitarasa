@@ -154,7 +154,8 @@ async function muatDataHarian(tanggal: string, outletId?: string | null): Promis
     let hppNota = 0;
     for (const it of items) {
       jumlahItem += it.qty;
-      const nama = it.nama_produk || 'Unknown';
+      const rawNama = it.nama_produk || 'Unknown';
+      const nama = rawNama.includes(' - ') ? rawNama.split(' - ').slice(1).join(' - ') : rawNama;
       if (!mapProduk[nama]) mapProduk[nama] = { qty: 0, total: 0 };
       const totalTambahan = it.tambahan.reduce((s, t) => s + t.harga * t.qty, 0);
       mapProduk[nama].qty += it.qty;
@@ -255,7 +256,8 @@ async function muatDataRentang(dari: string, sampai: string, outletId?: string |
       let hppNota = 0;
       for (const it of items) {
         jumlahItem += it.qty;
-        const nama = it.nama_produk || 'Unknown';
+        const rawNama = it.nama_produk || 'Unknown';
+      const nama = rawNama.includes(' - ') ? rawNama.split(' - ').slice(1).join(' - ') : rawNama;
         if (!mapProduk[nama]) mapProduk[nama] = { qty: 0, total: 0 };
         const totalTambahan = it.tambahan.reduce((s, t) => s + t.harga * t.qty, 0);
         mapProduk[nama].qty += it.qty;

@@ -208,7 +208,7 @@ export function LayarKelolaOutlet() {
   });
 
   return (
-    <div style={{ padding: '16px 16px 80px', maxWidth: '640px', margin: '0 auto' }}>
+    <div style={{ padding: '16px 16px 80px', maxWidth: '1024px', margin: '0 auto', width: '100%' }}>
       {/* Back navigation */}
       <a
         href="#/kasir"

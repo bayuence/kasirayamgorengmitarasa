@@ -328,7 +328,7 @@ export function LayarUangAwal() {
 
       {/* Top Header */}
       <div class="bg-white border-b border-slate-200 px-4 py-3.5 sticky top-0 z-30 shadow-2xs">
-        <div class="max-w-xl mx-auto flex items-center justify-between">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
               <IconUangAwal size={18} color="#b45309" />
@@ -349,7 +349,7 @@ export function LayarUangAwal() {
         </div>
       </div>
 
-      <div class="max-w-xl mx-auto p-4 space-y-4">
+      <div class="max-w-4xl mx-auto p-4 space-y-4">
         {/* ═══════════════════════════════════════════════════════════════ */}
         {/* KONDISI 1: BELUM ADA SESI UANG AWAL AKTIF (FORM INPUT AWAL)     */}
         {/* ═══════════════════════════════════════════════════════════════ */}

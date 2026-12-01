@@ -107,6 +107,18 @@
 }
 
 /* ── HALAMAN UTAMA (dengan padding bawah untuk bottom nav) */
+.app-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+
+.desktop-sidebar {
+  display: none;
+}
+
 .page {
   flex: 1;
   display: flex;
@@ -117,6 +129,39 @@
   width: 100%;
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 768px) {
+  .app-body {
+    flex-direction: row;
+  }
+
+  .desktop-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    flex-shrink: 0;
+    background: #ffffff;
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    height: calc(100dvh - 56px);
+    position: sticky;
+    top: 56px;
+  }
+
+  .bottom-nav,
+  .bottom-bar {
+    display: none !important;
+  }
+
+  .desktop-sidebar.hidden-desktop {
+    display: none !important;
+  }
+
+  .page {
+    padding-bottom: 0;
+    height: calc(100dvh - 56px);
+  }
 }
 
 /* ── BUTTONS ────────────────────────────────── */
@@ -356,19 +401,20 @@
     width: 100% !important;
   }
 
-  #app,
-  header,
-  nav,
-  .app-header,
-  .bottom-nav,
-  .bottom-bar,
-  .no-print,
-  button,
-  a {
-    display: none !important;
+  body * {
+    visibility: hidden !important;
+  }
+
+  .struk-print-area,
+  .struk-print-area * {
+    visibility: visible !important;
   }
 
   .struk-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
     display: block !important;
     margin: 0 auto !important;
     padding: 3mm 2mm 8mm 2mm !important;

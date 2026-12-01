@@ -5,6 +5,7 @@ import {
   totalQtySignal,
   itemKeranjangSignal,
   jenisPesananSignal,
+  namaPemesanSignal,
   catatanPesananSignal,
   resetKeranjang,
 } from '../../state/keranjang.js';
@@ -39,7 +40,8 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
   const total = totalHargaSignal.value;
   const totalQty = totalQtySignal.value;
   const items = itemKeranjangSignal.value;
-  const jenis = jenisPesananSignal.value;
+  const jenis = jenisPesananSignal.value || 'makan_di_tempat';
+  const namaPemesan = namaPemesanSignal.value.trim();
   const catatan = catatanPesananSignal.value;
 
   const [metode, setMetode] = useState<'tunai' | 'qris'>('tunai');
@@ -128,7 +130,11 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
         total,
         bayar: nominalBayar,
         kembalian,
-        catatan: catatan || undefined,
+        catatan: [
+          jenis === 'bawa_pulang' ? 'Takeaway' : 'Dine In',
+          namaPemesan ? `a.n. ${namaPemesan}` : '',
+          catatan,
+        ].filter(Boolean).join(' • '),
         items: payloadItems,
       });
 
@@ -218,33 +224,32 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                   )}
                 </div>
 
-                {/* Nomor Antrean Jumbo Khas Restoran Cepat Saji */}
-                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center my-2.5 shadow-2xs">
-                  <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                    Nomor Antrean
-                  </span>
-                  <h1 class="text-4xl font-black text-slate-900 tracking-tight leading-none my-1 tabular-nums">
-                    {hasilTransaksi.nomorAntreanFormatted}
-                  </h1>
-                  <div class="flex items-center justify-center gap-2 mt-1">
-                    <span class="text-[10px] font-mono font-bold text-slate-700 bg-white border border-slate-200 px-2.5 py-0.5 rounded-md">
-                      ID: {hasilTransaksi.kodeTransaksi}
+                {/* Nomor Antrean Jumbo Khas Restoran Cepat Saji (Format Kertas Thermal) */}
+                <div class="bg-white rounded-2xl border border-slate-300/80 p-4 my-2.5 shadow-sm font-mono text-slate-900 text-xs leading-tight relative overflow-hidden">
+                  <div class="text-center pb-2 mb-2 border-b border-dashed border-slate-300">
+                    <span class="text-[10px] font-sans font-bold text-slate-500 uppercase tracking-wider block">
+                      Nomor Antrean
                     </span>
+                    <h1 class="text-3xl font-black font-sans text-slate-900 tracking-tight leading-none my-1 tabular-nums">
+                      {hasilTransaksi.nomorAntreanFormatted}
+                    </h1>
+                    <p class="text-[10px] text-slate-600 font-medium mt-1">
+                      Nota: {hasilTransaksi.kodeTransaksi} • {tanggalFormatted} {waktuFormatted}
+                    </p>
+                    <p class="text-[10px] text-slate-500">
+                      Kasir: {sessionSignal.value?.nama || 'Kasir'}
+                    </p>
                   </div>
-                  <p class="text-[10px] text-slate-400 font-medium mt-1">
-                    {tanggalFormatted} • {waktuFormatted} • Kasir: {sessionSignal.value?.nama || 'Kasir'}
-                  </p>
-                </div>
 
                 {notifSalin && (
-                  <div class="bg-slate-900 text-white text-xs px-3 py-1.5 rounded-xl text-center my-2 font-medium shadow-sm animate-in fade-in">
+                  <div class="bg-slate-900 text-white text-xs px-3 py-1.5 rounded-xl text-center my-2 font-sans font-medium shadow-sm animate-in fade-in">
                     {notifSalin}
                   </div>
                 )}
 
                 {/* Rincian Transaksi Lengkap */}
-                <div class="bg-white border border-slate-200 rounded-2xl p-3.5 my-2.5 text-xs shadow-2xs space-y-2">
-                  <div class="space-y-2 pb-2.5 border-b border-dashed border-slate-200">
+                <div class="space-y-2">
+                  <div class="space-y-2 pb-2.5 border-b border-dashed border-slate-300">
                     {hasilTransaksi.itemPesanan.map((it) => {
                       const totalTambahan = it.tambahan.reduce((sum, t) => sum + t.harga * t.qty, 0);
                       const subtotal = (it.harga_satuan + totalTambahan) * it.qty;
@@ -268,28 +273,34 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                     })}
                   </div>
 
-                  <div class="pt-1 space-y-1.5">
-                    <div class="flex justify-between text-slate-500">
+                  <div class="pt-1 space-y-1">
+                    {hasilTransaksi.pesanan.catatan && (
+                      <div class="flex justify-between text-slate-800 text-[11px] pb-1 border-b border-dashed border-slate-200">
+                        <span>Catatan:</span>
+                        <strong class="font-bold text-right">{hasilTransaksi.pesanan.catatan}</strong>
+                      </div>
+                    )}
+                    <div class="flex justify-between text-slate-700 font-bold">
                       <span>Total Tagihan:</span>
                       <strong class="font-black text-slate-900 text-sm tabular-nums">
                         {formatRupiah(hasilTransaksi.pesanan.total)}
                       </strong>
                     </div>
-                    <div class="flex justify-between text-slate-500 text-[11px]">
-                      <span>Metode Pembayaran:</span>
-                      <span class="font-bold text-slate-800 uppercase bg-slate-100 px-1.5 py-0.5 rounded">
+                    <div class="flex justify-between text-slate-600 text-[11px]">
+                      <span>Metode:</span>
+                      <span class="font-bold text-slate-900 uppercase">
                         {hasilTransaksi.pesanan.metode === 'qris' ? 'QRIS DINAMIS (LUNAS)' : 'TUNAI'}
                       </span>
                     </div>
-                    <div class="flex justify-between text-slate-500 text-[11px]">
-                      <span>Uang Diterima:</span>
-                      <span class="font-semibold text-slate-800 tabular-nums">
+                    <div class="flex justify-between text-slate-600 text-[11px]">
+                      <span>Bayar:</span>
+                      <span class="font-semibold text-slate-900 tabular-nums">
                         {formatRupiah(hasilTransaksi.pesanan.bayar)}
                       </span>
                     </div>
-                    <div class="flex justify-between pt-1 border-t border-slate-100 font-bold text-emerald-700 text-xs">
+                    <div class="flex justify-between pt-1 border-t border-dashed border-slate-300 font-bold text-slate-900 text-xs">
                       <span>Kembalian:</span>
-                      <span class="tabular-nums font-black text-sm">
+                      <span class="tabular-nums font-black">
                         {formatRupiah(hasilTransaksi.pesanan.kembalian)}
                       </span>
                     </div>
@@ -297,12 +308,13 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
 
                   {/* Pesan Footer / Catatan Struk */}
                   {(profilStruk.pesanFooter || profilStruk.instagram || profilStruk.wifiInfo) && (
-                    <div class="pt-2 border-t border-dashed border-slate-200 text-center text-[10px] text-slate-500 space-y-0.5">
-                      {profilStruk.pesanFooter && <p class="font-medium text-slate-700">{profilStruk.pesanFooter}</p>}
+                    <div class="pt-2 border-t border-dashed border-slate-300 text-center text-[10px] text-slate-600 space-y-0.5 font-sans">
+                      {profilStruk.pesanFooter && <p class="font-medium text-slate-800">{profilStruk.pesanFooter}</p>}
                       {profilStruk.instagram && <p>Instagram: {profilStruk.instagram}</p>}
-                      {profilStruk.wifiInfo && <p class="bg-slate-50 py-0.5 rounded">📶 {profilStruk.wifiInfo}</p>}
+                      {profilStruk.wifiInfo && <p>Wi-Fi: {profilStruk.wifiInfo}</p>}
                     </div>
                   )}
+                </div>
                 </div>
 
                 {/* Tombol Cetak & Bagikan */}

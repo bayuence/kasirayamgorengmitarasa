@@ -121,7 +121,7 @@ export async function decodeQrisFromImage(
 
     reader.onload = (e) => {
       const img = new Image();
-      img.onload = () => {
+      img.onload = async () => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
         if (!ctx) {
@@ -129,28 +129,80 @@ export async function decodeQrisFromImage(
           return;
         }
 
-        // Tentukan resolusi optimal
+        let qrText: string | null = null;
         let width = img.width;
         let height = img.height;
-        const maxDim = 1200;
-        if (width > maxDim || height > maxDim) {
-          if (width > height) {
-            height = Math.round((height * maxDim) / width);
-            width = maxDim;
-          } else {
-            width = Math.round((width * maxDim) / height);
-            height = maxDim;
+
+        // Tahap 1: Native BarcodeDetector (Chrome/Edge/Android - sangat akurat untuk foto/poster)
+        if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+          try {
+            const detector = new (window as any).BarcodeDetector({ formats: ['qr_code'] });
+            const barcodes = await detector.detect(img);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              qrText = barcodes[0].rawValue;
+            }
+          } catch {}
+        }
+
+        // Tahap 2: Multi-Scale jsQR (coba beberapa ukuran resolusi)
+        if (!qrText) {
+          const scales = [1200, 800, 500];
+          for (const maxDim of scales) {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            ctx.drawImage(img, 0, 0, w, h);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const code = decodeQR(imgData.data, imgData.width, imgData.height, {
+              inversionAttempts: 'attemptBoth',
+            });
+            if (code && code.data) {
+              qrText = code.data;
+              width = w;
+              height = h;
+              break;
+            }
           }
         }
 
-        canvas.width = width;
-        canvas.height = height;
-        ctx.drawImage(img, 0, 0, width, height);
+        // Tahap 3: Center-Crop (70% tengah poster) + High-Contrast Grayscale
+        if (!qrText) {
+          const cropW = Math.round(img.width * 0.72);
+          const cropH = Math.round(img.height * 0.72);
+          const startX = Math.round((img.width - cropW) / 2);
+          const startY = Math.round((img.height - cropH) / 2);
+          const targetDim = 800;
+          const w = cropW > cropH ? targetDim : Math.round((cropW * targetDim) / cropH);
+          const h = cropH >= cropW ? targetDim : Math.round((cropH * targetDim) / cropW);
 
-        const imgData = ctx.getImageData(0, 0, width, height);
-        const code = decodeQR(imgData.data, imgData.width, imgData.height, {
-          inversionAttempts: 'attemptBoth',
-        });
+          canvas.width = w;
+          canvas.height = h;
+          ctx.filter = 'grayscale(100%) contrast(180%)';
+          ctx.drawImage(img, startX, startY, cropW, cropH, 0, 0, w, h);
+          ctx.filter = 'none';
+
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const code = decodeQR(imgData.data, imgData.width, imgData.height, {
+            inversionAttempts: 'attemptBoth',
+          });
+          if (code && code.data) {
+            qrText = code.data;
+            width = w;
+            height = h;
+          }
+        }
+
+        const code = qrText ? { data: qrText } : null;
 
         if (code && code.data) {
           const parsed = parseQrisPayload(code.data);

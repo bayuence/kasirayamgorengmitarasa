@@ -102,11 +102,13 @@ export function LayarLaporanAdmin() {
 
   for (const it of itemPesananList) {
     if (pesananSelesaiIds.has(it.pesanan_id)) {
-      if (!itemTerjualMap[it.nama_produk]) {
-        itemTerjualMap[it.nama_produk] = { nama: it.nama_produk, qty: 0, totalRupiah: 0 };
+      const rawNama = it.nama_produk || 'Unknown';
+      const namaMenu = rawNama.includes(' - ') ? rawNama.split(' - ').slice(1).join(' - ') : rawNama;
+      if (!itemTerjualMap[namaMenu]) {
+        itemTerjualMap[namaMenu] = { nama: namaMenu, qty: 0, totalRupiah: 0 };
       }
-      itemTerjualMap[it.nama_produk].qty += it.qty;
-      itemTerjualMap[it.nama_produk].totalRupiah += it.qty * it.harga_satuan;
+      itemTerjualMap[namaMenu].qty += it.qty;
+      itemTerjualMap[namaMenu].totalRupiah += it.qty * it.harga_satuan;
     }
   }
 

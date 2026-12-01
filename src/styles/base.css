@@ -53,6 +53,18 @@ body {
   box-shadow: 0 0 40px rgba(0,0,0,0.12);
 }
 
+@media (min-width: 768px) {
+  body {
+    display: block;
+    background: var(--bg);
+  }
+
+  #app {
+    max-width: 100%;
+    box-shadow: none;
+  }
+}
+
 button, input, select, textarea {
   font: inherit;
   color: inherit;

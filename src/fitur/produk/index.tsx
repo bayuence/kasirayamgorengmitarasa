@@ -8,7 +8,7 @@ import {
   hitungKeuntungan,
   sinkronkanMenuDariSupabase,
 } from '../../data/menu.js';
-import { formatRupiah } from '../../util/rupiah.js';
+import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import { kompresGambar } from '../../util/gambar.js';
 import type { ProdukItem, KategoriItem } from '../../data/db.js';
 
@@ -18,6 +18,7 @@ export function LayarKelolaProduk() {
   const [daftarKategori, setDaftarKategori] = useState<KategoriItem[]>([]);
   const [kategoriFilter, setKategoriFilter] = useState<string>('semua');
   const [loading, setLoading] = useState(true);
+  const [dragKatIdx, setDragKatIdx] = useState<number | null>(null);
   const [pesanSukses, setPesanSukses] = useState('');
 
   // Modal Menu State
@@ -201,14 +202,15 @@ export function LayarKelolaProduk() {
 
   const handleHapusKategori = async (id: string, nama: string) => {
     const jumlahMenu = daftarProduk.filter((p) => p.kategori === nama || p.kategori_id === id).length;
-    if (jumlahMenu > 0) {
-      alert(`Tidak dapat menghapus kategori "${nama}" karena masih digunakan oleh ${jumlahMenu} menu.`);
-      return;
-    }
-    if (confirm(`Hapus kategori "${nama}"?`)) {
+    const pesanKonfirmasi = jumlahMenu > 0
+      ? `Kategori "${nama}" masih digunakan oleh ${jumlahMenu} menu. Tetap hapus kategori ini?`
+      : `Hapus kategori "${nama}"?`;
+
+    if (confirm(pesanKonfirmasi)) {
+      setDaftarKategori((prev) => prev.filter((k) => k.id !== id));
       await hapusKategoriAdmin(id);
       notifikasi('Kategori berhasil dihapus');
-      muatData();
+      await muatData();
     }
   };
 
@@ -752,24 +754,52 @@ export function LayarKelolaProduk() {
       ) : (
         /* ══════════════ TAB 2: KELOLA KATEGORI ══════════════ */
         <div>
+          <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '10px' }}>
+            Tahan dan geser (drag &amp; drop) kartu kategori untuk mengatur urutan tampilan di seluruh aplikasi:
+          </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {daftarKategori.map((k) => {
+            {daftarKategori.map((k, idx) => {
               const menuCount = daftarProduk.filter((p) => (p.kategori || p.varian) === k.nama).length;
+              const isDragging = dragKatIdx === idx;
 
               return (
                 <div
                   key={k.id}
+                  draggable
+                  onDragStart={() => setDragKatIdx(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={async () => {
+                    if (dragKatIdx === null || dragKatIdx === idx) {
+                      setDragKatIdx(null);
+                      return;
+                    }
+                    const next = [...daftarKategori];
+                    const [moved] = next.splice(dragKatIdx, 1);
+                    next.splice(idx, 0, moved);
+                    const reordered = next.map((item, i) => ({ ...item, urutan: i + 1 }));
+                    setDragKatIdx(null);
+                    setDaftarKategori(reordered);
+                    await Promise.all(reordered.map((item) => simpanKategoriAdmin(item)));
+                    notifikasi('Urutan kategori berhasil disimpan');
+                  }}
+                  onDragEnd={() => setDragKatIdx(null)}
                   style={{
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
+                    background: isDragging ? '#f8fafc' : '#ffffff',
+                    border: isDragging ? '1.5px dashed #0f172a' : '1px solid #e2e8f0',
                     borderRadius: '10px',
                     padding: '14px',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    cursor: 'grab',
+                    opacity: isDragging ? 0.6 : 1,
+                    transition: 'background 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ color: '#94a3b8', fontSize: '1rem', userSelect: 'none', letterSpacing: '-1px' }} title="Tahan & geser untuk urutkan">
+                      ⋮⋮
+                    </span>
                     <div
                       style={{
                         width: '32px',
@@ -1006,12 +1036,12 @@ export function LayarKelolaProduk() {
                     Harga HPP / Modal (Rp) <span style={{ color: '#dc2626' }}>*</span>
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    min="0"
-                    placeholder="Contoh: 11000"
-                    value={formHpp}
-                    onInput={(e) => setFormHpp(Number((e.target as HTMLInputElement).value))}
+                    placeholder="Contoh: 11.000"
+                    value={formatRibuan(Number(formHpp) || 0)}
+                    onInput={(e) => setFormHpp(parseRibuan((e.target as HTMLInputElement).value))}
                     style={{
                       width: '100%',
                       padding: '10px 12px',
@@ -1030,12 +1060,12 @@ export function LayarKelolaProduk() {
                     Harga Jual (Rp) <span style={{ color: '#dc2626' }}>*</span>
                   </label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    min="0"
-                    placeholder="Contoh: 18000"
-                    value={formHarga}
-                    onInput={(e) => setFormHarga(Number((e.target as HTMLInputElement).value))}
+                    placeholder="Contoh: 18.000"
+                    value={formatRibuan(Number(formHarga) || 0)}
+                    onInput={(e) => setFormHarga(parseRibuan((e.target as HTMLInputElement).value))}
                     style={{
                       width: '100%',
                       padding: '10px 12px',
@@ -1051,53 +1081,33 @@ export function LayarKelolaProduk() {
                 </div>
               </div>
 
-              {/* Kalkulator Keuntungan Realtime */}
+              {/* Ringkasan Keuntungan Ringkas */}
               <div
                 style={{
                   background: liveCalc.laba >= 0 ? '#f0fdf4' : '#fef2f2',
                   border: `1px solid ${liveCalc.laba >= 0 ? '#bbf7d0' : '#fecaca'}`,
                   borderRadius: '10px',
-                  padding: '12px',
+                  padding: '10px 12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    Kalkulator Keuntungan
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.6875rem',
-                      fontWeight: 700,
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      background: liveCalc.marginPersen >= 30 ? '#dcfce7' : liveCalc.marginPersen >= 10 ? '#fef9c3' : '#fee2e2',
-                      color: liveCalc.marginPersen >= 30 ? '#15803d' : liveCalc.marginPersen >= 10 ? '#854d0e' : '#b91c1c',
-                    }}
-                  >
-                    Margin: {liveCalc.marginPersen}%
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  <div>
-                    <span style={{ fontSize: '0.6875rem', color: '#64748b', display: 'block' }}>Keuntungan Bersih:</span>
-                    <strong style={{ fontSize: '1rem', color: liveCalc.laba >= 0 ? '#15803d' : '#b91c1c' }}>
-                      {formatRupiah(liveCalc.laba)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span style={{ fontSize: '0.6875rem', color: '#64748b', display: 'block' }}>Markup Modal:</span>
-                    <strong style={{ fontSize: '1rem', color: '#0f172a' }}>
-                      {liveCalc.markupPersen}%
-                    </strong>
-                  </div>
-                </div>
-
-                {liveCalc.laba < 0 && (
-                  <p style={{ margin: '6px 0 0', fontSize: '0.75rem', color: '#b91c1c', fontWeight: 600 }}>
-                    ⚠️ Peringatan: Harga jual lebih rendah dari modal HPP!
-                  </p>
-                )}
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
+                  Keuntungan: <strong style={{ color: liveCalc.laba >= 0 ? '#15803d' : '#b91c1c' }}>{formatRupiah(liveCalc.laba)}</strong>
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.6875rem',
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: '4px',
+                    background: liveCalc.marginPersen >= 30 ? '#dcfce7' : liveCalc.marginPersen >= 10 ? '#fef9c3' : '#fee2e2',
+                    color: liveCalc.marginPersen >= 30 ? '#15803d' : liveCalc.marginPersen >= 10 ? '#854d0e' : '#b91c1c',
+                  }}
+                >
+                  Margin {liveCalc.marginPersen}%
+                </span>
               </div>
 
               {/* Isi / Deskripsi Paket */}

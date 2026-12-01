@@ -105,7 +105,7 @@ export function LayarPengeluaran() {
 
       {/* Header Sticky */}
       <div class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-2xs">
-        <div class="max-w-2xl mx-auto px-4 py-3.5">
+        <div class="max-w-4xl mx-auto px-4 py-3.5">
           <div class="flex items-center justify-between gap-2">
             <div>
               <span class="text-[10px] font-black text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded uppercase">
@@ -155,7 +155,7 @@ export function LayarPengeluaran() {
       </div>
 
       {/* Konten Halaman */}
-      <div class="max-w-2xl mx-auto px-4 py-4 space-y-3.5">
+      <div class="max-w-4xl mx-auto px-4 py-4 space-y-3.5">
         {/* Ringkasan Pengeluaran Hari Ini */}
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="bg-rose-50 border border-rose-200/90 rounded-2xl p-3 shadow-2xs">

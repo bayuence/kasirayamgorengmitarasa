@@ -22,6 +22,13 @@ import {
   IconUangAwal,
   IconLaporan,
 } from './komponen/Ikon.js';
+import { IconPrinter } from './komponen/Icon.js';
+import {
+  hubungkanPrinterBluetooth,
+  inisialisasiPrinterBluetooth,
+  printerTerhubungSignal,
+  printerMenghubungkanSignal,
+} from './util/printer.js';
 import { statusSinkronSignal, pendingOutboxCountSignal } from './state/sinkron.js';
 import { sessionSignal, inisialisasiSesi, perkayaSesiDariPresensi } from './state/sesi.js';
 import { inisialisasiSinkronisasiOtomatis } from './data/sync.js';
@@ -52,10 +59,26 @@ export function App() {
   });
 
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
+  const [isDesktopSidebarHidden, setIsDesktopSidebarHidden] = useState(false);
+  const [waktuSekarang, setWaktuSekarang] = useState<string>(() => {
+    const d = new Date();
+    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const d = new Date();
+      setWaktuSekarang(
+        d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':')
+      );
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const cleanup = inisialisasiSinkronisasiOtomatis();
     mulaiRealtimeSupabase();
+    inisialisasiPrinterBluetooth();
 
     // Pastikan data profil sesi karyawan selalu diperkaya dengan foto dan divisi terbaru
     if (sessionSignal.value) {
@@ -156,11 +179,18 @@ export function App() {
       {/* ── Top Bar Minimalist Enterprise ──────────────────────── */}
       <header class="app-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Tombol Hamburger ☰ Minimalist */}
+          {/* Tombol Hamburger ☰ (Mobile: buka drawer, Desktop/Tablet: hide/show sidebar) */}
           <button
             type="button"
-            onClick={() => setIsSideMenuOpen(true)}
-            aria-label="Buka Menu Profil dan Pengaturan"
+            onClick={() => {
+              if (window.innerWidth >= 768) {
+                setIsDesktopSidebarHidden((prev) => !prev);
+              } else {
+                setIsSideMenuOpen(true);
+              }
+            }}
+            aria-label="Toggle Menu Navigasi"
+            title="Sembunyikan / Tampilkan Menu"
             style={{
               padding: '6px 8px',
               borderRadius: '6px',
@@ -194,8 +224,56 @@ export function App() {
           </div>
         </div>
 
-        {/* Profil Mini & Status Pill */}
+        {/* Profil Mini, Printer & Jam Berjalan */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => hubungkanPrinterBluetooth()}
+            disabled={printerMenghubungkanSignal.value}
+            title={
+              printerTerhubungSignal.value
+                ? `Terhubung: ${printerTerhubungSignal.value.nama}`
+                : 'Cari & Sambungkan Printer Struk Bluetooth'
+            }
+            aria-label="Sambungkan Printer Struk Bluetooth"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '4px 8px',
+              borderRadius: '6px',
+              border: printerTerhubungSignal.value ? '1px solid #2563eb' : '1px solid #e2e8f0',
+              background: printerTerhubungSignal.value ? '#2563eb' : '#ffffff',
+              color: printerTerhubungSignal.value ? '#ffffff' : '#334155',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <IconPrinter size={14} />
+            <span class="hidden sm:inline">
+              {printerMenghubungkanSignal.value
+                ? 'Mencari...'
+                : printerTerhubungSignal.value
+                  ? printerTerhubungSignal.value.nama
+                  : 'Printer'}
+            </span>
+          </button>
+          <div
+            class="tabular-nums"
+            style={{
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              color: '#334155',
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              padding: '4px 8px',
+              borderRadius: '6px',
+              letterSpacing: '0.02em',
+            }}
+          >
+            {waktuSekarang}
+          </div>
           {/* Mini Avatar Pill -> buka Profil Akun */}
           <button
             type="button"
@@ -262,10 +340,119 @@ export function App() {
         currentRoute={route}
       />
 
-      {/* ── Konten Halaman ──────────────────────────────────── */}
-      <main class="page">
-        {renderRoute()}
-      </main>
+      {/* ── Konten Halaman + Desktop Sidebar ────────────────── */}
+      <div class="app-body">
+        <aside class={isDesktopSidebarHidden ? 'desktop-sidebar hidden-desktop' : 'desktop-sidebar'}>
+          <div style={{ padding: '14px 10px', flex: 1 }}>
+            <div style={{ marginBottom: '18px' }}>
+              <span
+                style={{
+                  fontSize: '0.6875rem',
+                  fontWeight: 700,
+                  color: '#94a3b8',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  padding: '0 10px',
+                  display: 'block',
+                  marginBottom: '6px',
+                }}
+              >
+                Operasional
+              </span>
+              {[
+                { hash: '#/kasir', label: 'Kasir (POS)', ikon: IconKasir },
+                { hash: '#/riwayat', label: 'Riwayat Transaksi', ikon: IconRiwayat },
+                { hash: '#/uang-awal', label: 'Uang Awal Toko', ikon: IconUangAwal },
+                { hash: '#/pengeluaran', label: 'Pengeluaran Toko', ikon: IconRiwayat },
+                { hash: '#/laporan', label: 'Laporan Penjualan', ikon: IconLaporan },
+              ].map((item) => {
+                const aktif = baseRoute === item.hash || (item.hash === '#/uang-awal' && baseRoute === '#/shift');
+                const IkonItem = item.ikon;
+                return (
+                  <a
+                    key={item.hash}
+                    href={item.hash}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '8px',
+                      marginBottom: '2px',
+                      fontSize: '0.8125rem',
+                      fontWeight: aktif ? 700 : 500,
+                      color: aktif ? '#0f172a' : '#475569',
+                      background: aktif ? '#f1f5f9' : 'transparent',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <IkonItem size={17} strokeWidth={aktif ? 2.1 : 1.75} />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+
+            {(session?.roleOriginal?.toLowerCase().includes('admin') ||
+              session?.roleOriginal?.toLowerCase().includes('owner') ||
+              session?.peran === 'owner') && (
+              <div>
+                <span
+                  style={{
+                    fontSize: '0.6875rem',
+                    fontWeight: 700,
+                    color: '#94a3b8',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.08em',
+                    padding: '0 10px',
+                    display: 'block',
+                    marginBottom: '6px',
+                  }}
+                >
+                  ADMIN
+                </span>
+                {[
+                  { hash: '#/laporan-admin', label: 'Laporan (Admin)' },
+                  { hash: '#/riwayat-admin', label: 'Riwayat Transaksi (Admin)' },
+                  { hash: '#/pengeluaran-admin', label: 'Pengeluaran (Admin)' },
+                  { hash: '#/produk', label: 'Katalog Menu & Kategori' },
+                  { hash: '#/tambahan', label: 'Item Tambahan (Add-ons)' },
+                  { hash: '#/outlet', label: 'Lokasi & Cabang Toko' },
+                  { hash: '#/harga-outlet', label: 'Atur Menu & Harga per Toko' },
+                  { hash: '#/metode-pembayaran', label: 'Atur Metode Pembayaran' },
+                  { hash: '#/struk', label: 'Format Struk & Printer' },
+                ].map((item) => {
+                  const aktif = baseRoute === item.hash;
+                  return (
+                    <a
+                      key={item.hash}
+                      href={item.hash}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        padding: '8px 12px',
+                        borderRadius: '8px',
+                        marginBottom: '2px',
+                        fontSize: '0.8125rem',
+                        fontWeight: aktif ? 700 : 500,
+                        color: aktif ? '#0f172a' : '#475569',
+                        background: aktif ? '#f1f5f9' : 'transparent',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span>{item.label}</span>
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <main class="page">
+          {renderRoute()}
+        </main>
+      </div>
 
       {/* ── Bottom Nav Bar (Operasional Kasir: Kasir, Riwayat, Shift, Laporan) ── */}
       <nav

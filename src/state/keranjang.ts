@@ -9,8 +9,9 @@ export interface ItemKeranjang {
   tambahan: Array<{ nama: string; harga: number; qty: number }>;
 }
 
-// Jenis pesanan tidak lagi ditampilkan; nilai tetap dipakai agar kompatibel dengan kolom database.
-export const jenisPesananSignal = signal<'makan_di_tempat' | 'bawa_pulang'>('makan_di_tempat');
+// Jenis pesanan wajib dipilih kasir (null sebelum dipilih)
+export const jenisPesananSignal = signal<'makan_di_tempat' | 'bawa_pulang' | null>(null);
+export const namaPemesanSignal = signal<string>('');
 export const catatanPesananSignal = signal<string>('');
 export const itemKeranjangSignal = signal<ItemKeranjang[]>([]);
 export const itemTerakhirDihapusSignal = signal<{
@@ -18,10 +19,14 @@ export const itemTerakhirDihapusSignal = signal<{
   index: number;
 } | null>(null);
 
-export function setJenisPesanan(jenis: 'makan_di_tempat' | 'bawa_pulang') {
+export function setJenisPesanan(jenis: 'makan_di_tempat' | 'bawa_pulang' | null) {
   jenisPesananSignal.value = jenis;
   if (typeof localStorage !== 'undefined') {
-    localStorage.setItem('mitarasa_last_jenis_pesanan', jenis);
+    if (jenis) {
+      localStorage.setItem('mitarasa_last_jenis_pesanan', jenis);
+    } else {
+      localStorage.removeItem('mitarasa_last_jenis_pesanan');
+    }
   }
 }
 

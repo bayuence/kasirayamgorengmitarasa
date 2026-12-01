@@ -8,6 +8,9 @@ import {
   totalHargaSignal,
   totalQtySignal,
   catatanPesananSignal,
+  jenisPesananSignal,
+  namaPemesanSignal,
+  setJenisPesanan,
   hapusItem,
   itemTerakhirDihapusSignal,
   batalkanHapusItem,
@@ -240,7 +243,9 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
   const cartItemToppingAktif = bukaToppingProdukId ? getItemKeranjang(bukaToppingProdukId) : null;
 
   return (
-    <div class="w-full max-w-full pb-36 bg-slate-50 min-h-screen">
+    <div class="w-full max-w-full pb-36 md:pb-0 bg-slate-50 min-h-screen md:min-h-0 md:flex md:items-start">
+      {/* ── SISI KIRI: KATALOG MENU (65-70% di Tablet/Desktop) ── */}
+      <div class="flex-1 min-w-0">
       {/* ── Toast Notifikasi Cepat ── */}
       {pesanSukses && (
         <div class="fixed top-14 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-semibold z-50 shadow-lg flex items-center gap-2">
@@ -410,7 +415,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
             )}
           </div>
         ) : (
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
             {produkTersaring.map((p) => {
               const qty = getQty(p.id);
               const cartItem = getItemKeranjang(p.id);
@@ -976,9 +981,9 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
         </div>
       )}
 
-      {/* ── Bilah Keranjang Melekat di Bawah (Floating Action Bar) ── */}
+      {/* ── Bilah Keranjang Melekat di Bawah (Khusus Mobile) ── */}
       {totalQtySignal.value > 0 && (
-        <div class="bottom-bar">
+        <div class="bottom-bar md:hidden">
           <div class="flex items-center justify-between gap-3">
             <button
               type="button"
@@ -1048,6 +1053,119 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           </button>
         </div>
       )}
+      </div>
+
+      {/* ── SISI KANAN: PANEL KERANJANG PERMANEN (Khusus Tablet / Landscape / Desktop) ── */}
+      <aside class="hidden md:flex md:flex-col md:w-80 lg:w-96 md:shrink-0 md:sticky md:top-0 md:h-[calc(100dvh-56px)] md:bg-white md:border-l md:border-slate-200">
+        <div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-black text-slate-900">Keranjang Pesanan</h2>
+            <p class="text-[11px] text-slate-500">
+              {totalQtySignal.value > 0 ? `${totalQtySignal.value} item dipilih` : 'Belum ada item'}
+            </p>
+          </div>
+          {totalQtySignal.value > 0 && (
+            <button
+              type="button"
+              onClick={() => setBukaCatatan(true)}
+              class="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer"
+            >
+              <IconCatatan size={12} color="#475569" />
+              <span>{catatanPesananSignal.value ? 'Catatan ✓' : 'Catatan'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Pilihan Dine In / Takeaway (Desktop Cart) */}
+        <div class="px-3 pt-2.5 pb-1 space-y-2">
+          <div class="flex gap-1.5">
+            {[
+              { id: 'makan_di_tempat' as const, label: 'Dine In' },
+              { id: 'bawa_pulang' as const, label: 'Takeaway' },
+            ].map((opt) => {
+              const aktif = jenisPesananSignal.value === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setJenisPesanan(opt.id)}
+                  class={`flex-1 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                    aktif
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <input
+            type="text"
+            placeholder="Atas nama siapa? (opsional)"
+            value={namaPemesanSignal.value}
+            onInput={(e) => { namaPemesanSignal.value = (e.target as HTMLInputElement).value; }}
+            class="w-full px-2.5 py-1.5 bg-slate-50 focus:bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-900"
+          />
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-3 space-y-2">
+          {itemKeranjangSignal.value.length === 0 ? (
+            <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 px-4">
+              <IconPiringSendok size={28} color="#cbd5e1" />
+              <p class="text-xs font-semibold text-slate-500 mt-2">Keranjang masih kosong</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Klik menu di sebelah kiri untuk menambahkan pesanan</p>
+            </div>
+          ) : (
+            itemKeranjangSignal.value.map((item) => {
+              const produkInfo = produkList.find((p) => p.id === item.produkId);
+              const namaTampil = produkInfo?.varian || item.varian || 'Menu';
+              return (
+              <div key={item.produkId} class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slate-900 truncate">{namaTampil}</p>
+                  <p class="text-[11px] font-semibold text-slate-500 tabular-nums">
+                    {formatRupiah(item.harga)} × {item.qty}
+                  </p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-extrabold text-slate-900 tabular-nums">
+                    {formatRupiah(item.harga * item.qty)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => hapusItem(item.produkId)}
+                    class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                    aria-label="Hapus item"
+                  >
+                    <IconTutup size={12} color="currentColor" />
+                  </button>
+                </div>
+              </div>
+              );
+            })
+          )}
+        </div>
+
+        <div class="p-3.5 border-t border-slate-200 bg-slate-50 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-600">Total Tagihan</span>
+            <span class="text-base font-black text-slate-900 tabular-nums">
+              {formatRupiah(totalHargaSignal.value)}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={totalQtySignal.value === 0 || !jenisPesananSignal.value}
+            onClick={() => setBukaModalBayar(true)}
+            class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+          >
+            {!jenisPesananSignal.value && totalQtySignal.value > 0
+              ? 'Pilih Dine In / Takeaway Dulu'
+              : `Bayar Sekarang (${totalQtySignal.value} Item)`}
+          </button>
+        </div>
+      </aside>
 
       {/* ── Pop-Up Modal Pembayaran Fleksibel (Bottom Sheet) ── */}
       <ModalPembayaran

@@ -296,7 +296,7 @@ export function LayarPengaturanPembayaran() {
         </div>
       </div>
 
-      <div class="max-w-2xl mx-auto p-4 sm:p-5">
+      <div class="max-w-4xl mx-auto p-4 sm:p-5">
         {/* ── Segmented Control Sub-Menu (Tunai vs QRIS) ── */}
         <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-200/80 rounded-2xl mb-5">
           <button
