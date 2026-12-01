@@ -59,6 +59,7 @@ export function App() {
 
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
   const [isDesktopSidebarHidden, setIsDesktopSidebarHidden] = useState(false);
+  const [isFullscreenPos, setIsFullscreenPos] = useState(false);
   const [waktuSekarang, setWaktuSekarang] = useState<string>(() => {
     const d = new Date();
     return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
@@ -71,8 +72,31 @@ export function App() {
         d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':')
       );
     }, 1000);
-    return () => clearInterval(timer);
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreenPos(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
   }, []);
+
+  const toggleFullscreenPos = async () => {
+    const next = !isFullscreenPos;
+    setIsFullscreenPos(next);
+    try {
+      if (next && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Tetap lanjutkan mode fokus UI meskipun browser menolak fullscreen API
+    }
+  };
 
   useEffect(() => {
     const cleanup = inisialisasiSinkronisasiOtomatis();
@@ -175,6 +199,7 @@ export function App() {
   return (
     <>
       {/* ── Top Bar Minimalist Enterprise ──────────────────────── */}
+      {!isFullscreenPos && (
       <header class="app-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           {/* Tombol Hamburger ☰ (Mobile: buka drawer, Desktop/Tablet: hide/show sidebar) */}
@@ -222,8 +247,32 @@ export function App() {
           </div>
         </div>
 
-        {/* Profil Mini, Printer & Jam Berjalan */}
+        {/* Profil Mini, Fullscreen, Printer & Jam Berjalan */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={toggleFullscreenPos}
+            title="Mode Layar Penuh (Fokus Kasir & Keranjang)"
+            aria-label="Mode Layar Penuh"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '5px 7px',
+              borderRadius: '6px',
+              border: '1px solid #e2e8f0',
+              background: '#ffffff',
+              color: '#334155',
+              cursor: 'pointer',
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+          </button>
           <button
             type="button"
             onClick={() => hubungkanPrinterBluetooth()}
@@ -330,6 +379,41 @@ export function App() {
           </button>
         </div>
       </header>
+      )}
+
+      {isFullscreenPos && (
+        <button
+          type="button"
+          onClick={toggleFullscreenPos}
+          title="Keluar Mode Layar Penuh"
+          style={{
+            position: 'fixed',
+            bottom: '16px',
+            left: '16px',
+            zIndex: 60,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '8px 12px',
+            borderRadius: '9999px',
+            border: '1px solid #cbd5e1',
+            background: 'rgba(15, 23, 42, 0.85)',
+            color: '#ffffff',
+            fontSize: '0.75rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.18)',
+          }}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="4 14 10 14 10 20" />
+            <polyline points="20 10 14 10 14 4" />
+            <line x1="14" y1="10" x2="21" y2="3" />
+            <line x1="3" y1="21" x2="10" y2="14" />
+          </svg>
+          <span>Keluar Layar Penuh</span>
+        </button>
+      )}
 
       {/* ── Side Menu Drawer ────────────────────────────────── */}
       <SideMenu
@@ -340,7 +424,7 @@ export function App() {
 
       {/* ── Konten Halaman + Desktop Sidebar ────────────────── */}
       <div class="app-body">
-        <aside class={isDesktopSidebarHidden ? 'desktop-sidebar hidden-desktop' : 'desktop-sidebar'}>
+        <aside class={isDesktopSidebarHidden || isFullscreenPos ? 'desktop-sidebar hidden-desktop' : 'desktop-sidebar'}>
           <div style={{ padding: '14px 10px', flex: 1 }}>
             <div style={{ marginBottom: '18px' }}>
               <span

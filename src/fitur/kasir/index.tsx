@@ -28,7 +28,13 @@ import {
   IconCatatan,
   IconPiringSendok,
   IconMinumanPlaceholder,
+  IconPrinter,
 } from '../../komponen/Icon.js';
+import {
+  hubungkanPrinterBluetooth,
+  printerTerhubungSignal,
+  printerMenghubungkanSignal,
+} from '../../util/printer.js';
 import { ModalPembayaran } from '../bayar/ModalPembayaran.js';
 
 interface LayarKasirProps {
@@ -56,6 +62,20 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
   const [cariTeks, setCariTeks] = useState('');
   const [pesanSukses, setPesanSukses] = useState('');
   const [keranjangTersembunyi, setKeranjangTersembunyi] = useState(false);
+  const [waktuKasir, setWaktuKasir] = useState<string>(() => {
+    const d = new Date();
+    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
+  });
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      const d = new Date();
+      setWaktuKasir(
+        d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':')
+      );
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     muatSemuaOutlet().then(setDaftarOutlet).catch(() => {});
@@ -257,37 +277,66 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
 
       {/* ── 1. Header Bilah Cabang Toko (Sleek Minimal Bar) ── */}
       <div class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shadow-xs sticky top-0 z-30">
-        <button
-          type="button"
-          onClick={() => setBukaModalCabang(true)}
-          class="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-left flex-1 min-w-0 transition-colors"
-        >
-          <div class="text-slate-700 shrink-0">
-            <IconToko size={14} color="#334155" />
-          </div>
-          <div class="min-w-0 flex-1 overflow-hidden">
-            <div class="flex items-center gap-1.5">
-              {outletAktifSignal.value?.kode && (
-                <span class="text-[9.5px] font-extrabold bg-slate-900 text-white px-1.5 py-0.5 rounded tracking-wider shrink-0 uppercase">
-                  {outletAktifSignal.value.kode}
-                </span>
-              )}
-              <span class="text-[11.5px] font-bold text-slate-900 truncate">
-                {outletAktifSignal.value?.nama || 'Pilih Cabang Kasir'}
-              </span>
+        <div class="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={() => setBukaModalCabang(true)}
+            class="flex items-center gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-left w-fit max-w-full min-w-0 transition-colors"
+          >
+            <div class="text-slate-700 shrink-0">
+              <IconToko size={14} color="#334155" />
             </div>
-          </div>
-          <IconChevronDown size={12} color="#64748b" className="shrink-0" />
-        </button>
+            <div class="min-w-0 overflow-hidden">
+              <div class="flex items-center gap-1.5">
+                {outletAktifSignal.value?.kode && (
+                  <span class="text-[9.5px] font-extrabold bg-slate-900 text-white px-1.5 py-0.5 rounded tracking-wider shrink-0 uppercase">
+                    {outletAktifSignal.value.kode}
+                  </span>
+                )}
+                <span class="text-[11.5px] font-bold text-slate-900 truncate">
+                  {outletAktifSignal.value?.nama || 'Pilih Cabang Kasir'}
+                </span>
+              </div>
+            </div>
+            <IconChevronDown size={12} color="#64748b" className="shrink-0" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setBukaModalCabang(true)}
-          class="text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200/60 rounded-lg px-2 py-1.5 shrink-0 transition-colors flex items-center gap-1"
-        >
-          <span>Ganti</span>
-          <IconChevronDown size={10} color="currentColor" />
-        </button>
+          <button
+            type="button"
+            onClick={() => setBukaModalCabang(true)}
+            class="text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200/60 rounded-lg px-2 py-1.5 shrink-0 transition-colors flex items-center gap-1"
+          >
+            <span>Ganti</span>
+            <IconChevronDown size={10} color="currentColor" />
+          </button>
+        </div>
+
+        {/* Kanan: Tombol Printer Bluetooth & Jam Berjalan */}
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => hubungkanPrinterBluetooth()}
+            disabled={printerMenghubungkanSignal.value}
+            class={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+              printerTerhubungSignal.value
+                ? 'bg-blue-600 border-blue-600 text-white'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <IconPrinter size={13} color="currentColor" />
+            <span class="hidden sm:inline">
+              {printerMenghubungkanSignal.value
+                ? 'Mencari...'
+                : printerTerhubungSignal.value
+                  ? printerTerhubungSignal.value.nama
+                  : 'Printer'}
+            </span>
+          </button>
+
+          <div class="tabular-nums text-[11px] font-bold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-1.5 rounded-lg">
+            {waktuKasir}
+          </div>
+        </div>
       </div>
 
       {/* ── 2. Search Bar & Horizontal Category Scroll ── */}
