@@ -380,13 +380,6 @@ export function SideMenu({ isOpen, onClose, currentRoute }: SideMenuProps) {
                 onClick={() => handlePindah('#/produk')}
               />
               <MenuRow
-                ikon={<IconTambahan size={18} />}
-                label="Item Tambahan (Add-ons)"
-                sublabel="Nasi daun jeruk, sambal, dll"
-                aktif={baseRoute === '#/tambahan'}
-                onClick={() => handlePindah('#/tambahan')}
-              />
-              <MenuRow
                 ikon={<IconOutlet size={18} />}
                 label="Lokasi & Cabang Toko"
                 sublabel="Daftar cabang & pilih toko kasir"

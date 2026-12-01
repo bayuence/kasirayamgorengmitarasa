@@ -55,6 +55,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
   // Pencarian Cepat
   const [cariTeks, setCariTeks] = useState('');
   const [pesanSukses, setPesanSukses] = useState('');
+  const [keranjangTersembunyi, setKeranjangTersembunyi] = useState(false);
 
   useEffect(() => {
     muatSemuaOutlet().then(setDaftarOutlet).catch(() => {});
@@ -1056,24 +1057,49 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
       </div>
 
       {/* ── SISI KANAN: PANEL KERANJANG PERMANEN (Khusus Tablet / Landscape / Desktop) ── */}
+      {keranjangTersembunyi ? (
+        <button
+          type="button"
+          onClick={() => setKeranjangTersembunyi(false)}
+          class="hidden md:flex fixed bottom-5 right-5 z-30 items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-lg cursor-pointer"
+        >
+          <span>Keranjang ({totalQtySignal.value})</span>
+          {totalHargaSignal.value > 0 && (
+            <span class="bg-white/20 px-2 py-0.5 rounded-full tabular-nums">
+              {formatRupiah(totalHargaSignal.value)}
+            </span>
+          )}
+        </button>
+      ) : (
       <aside class="hidden md:flex md:flex-col md:w-80 lg:w-96 md:shrink-0 md:sticky md:top-0 md:h-[calc(100dvh-56px)] md:bg-white md:border-l md:border-slate-200">
-        <div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
+        <div class="p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-black text-slate-900">Keranjang Pesanan</h2>
             <p class="text-[11px] text-slate-500">
               {totalQtySignal.value > 0 ? `${totalQtySignal.value} item dipilih` : 'Belum ada item'}
             </p>
           </div>
-          {totalQtySignal.value > 0 && (
+          <div class="flex items-center gap-1.5">
+            {totalQtySignal.value > 0 && (
+              <button
+                type="button"
+                onClick={() => setBukaCatatan(true)}
+                class="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer"
+              >
+                <IconCatatan size={12} color="#475569" />
+                <span>{catatanPesananSignal.value ? 'Catatan ✓' : 'Catatan'}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setBukaCatatan(true)}
-              class="text-[11px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg flex items-center gap-1 cursor-pointer"
+              onClick={() => setKeranjangTersembunyi(true)}
+              title="Sembunyikan Keranjang"
+              aria-label="Sembunyikan Keranjang"
+              class="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
             >
-              <IconCatatan size={12} color="#475569" />
-              <span>{catatanPesananSignal.value ? 'Catatan ✓' : 'Catatan'}</span>
+              <IconTutup size={13} color="currentColor" />
             </button>
-          )}
+          </div>
         </div>
 
         {/* Pilihan Dine In / Takeaway (Desktop Cart) */}
@@ -1166,6 +1192,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           </button>
         </div>
       </aside>
+      )}
 
       {/* ── Pop-Up Modal Pembayaran Fleksibel (Bottom Sheet) ── */}
       <ModalPembayaran

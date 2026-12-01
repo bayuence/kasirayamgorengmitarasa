@@ -10,7 +10,6 @@ import { LayarUangAwal } from './fitur/uang-awal/index.js';
 import { LayarLaporan } from './fitur/laporan/index.js';
 import { LayarLaporanAdmin } from './fitur/laporan-admin/index.js';
 import { LayarKelolaProduk } from './fitur/produk/index.js';
-import { LayarKelolaTambahan } from './fitur/tambahan/index.js';
 import { LayarKelolaOutlet } from './fitur/outlet/index.js';
 import { LayarHargaOutlet } from './fitur/harga-outlet/index.js';
 import { LayarPengaturanStruk } from './fitur/struk/index.js';
@@ -160,7 +159,6 @@ export function App() {
       case '#/laporan':      return <LayarLaporan />;
       case '#/laporan-admin': return <LayarLaporanAdmin />;
       case '#/produk':       return <LayarKelolaProduk />;
-      case '#/tambahan':     return <LayarKelolaTambahan />;
       case '#/outlet':       return <LayarKelolaOutlet />;
       case '#/harga-outlet': return <LayarHargaOutlet />;
       case '#/struk':              return <LayarPengaturanStruk />;
@@ -416,7 +414,6 @@ export function App() {
                   { hash: '#/riwayat-admin', label: 'Riwayat Transaksi (Admin)' },
                   { hash: '#/pengeluaran-admin', label: 'Pengeluaran (Admin)' },
                   { hash: '#/produk', label: 'Katalog Menu & Kategori' },
-                  { hash: '#/tambahan', label: 'Item Tambahan (Add-ons)' },
                   { hash: '#/outlet', label: 'Lokasi & Cabang Toko' },
                   { hash: '#/harga-outlet', label: 'Atur Menu & Harga per Toko' },
                   { hash: '#/metode-pembayaran', label: 'Atur Metode Pembayaran' },
