@@ -153,7 +153,7 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
       const teks = formatTeksStruk(
         hasilTransaksi.pesanan,
         hasilTransaksi.itemPesanan,
-        hasilTransaksi.nomorAntreanFormatted,
+        namaKasir,
         getProfilOutlet(),
       );
       const ok = await cetakStrukBluetooth(teks);

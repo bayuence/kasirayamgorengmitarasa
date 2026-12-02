@@ -16,21 +16,29 @@ export function formatTeksStruk(
 
   const garisPanjang = '================================';
   const garisPutus = '--------------------------------';
+  const centerLine = (text: string, width = 32): string => {
+    const clean = text.trim();
+    if (clean.length >= width) return clean;
+    const pad = Math.floor((width - clean.length) / 2);
+    return ' '.repeat(pad) + clean;
+  };
   let lines: string[] = [];
 
   lines.push(garisPanjang);
-  lines.push(`     ${(profil.namaToko || 'AYAM GORENG MITARASA').toUpperCase()}`);
+  lines.push(centerLine((profil.namaToko || 'AYAM GORENG MITARASA').toUpperCase()));
   if (profil.slogan) {
-    lines.push(`     ${profil.slogan}`);
+    lines.push(centerLine(profil.slogan));
   }
   if (profil.alamat) {
-    lines.push(`     ${profil.alamat}`);
+    lines.push(centerLine(profil.alamat));
   }
   if (profil.telepon) {
-    lines.push(`     Telp: ${profil.telepon}`);
+    lines.push(centerLine(`Telp: ${profil.telepon}`));
   }
   lines.push(garisPanjang);
 
+  const labelJenis = pesanan.jenis === 'bawa_pulang' ? 'TAKEAWAY' : 'DINE IN';
+  lines.push(`<<CENTER_BIG>>${labelJenis}<<END>>`);
   lines.push(`No. Antrean : ${nomorAntrean}`);
   if (pesanan.kode_transaksi) lines.push(`ID Transaksi: ${pesanan.kode_transaksi}`);
   lines.push(`Tanggal     : ${tanggalFormat}`);
@@ -41,7 +49,11 @@ export function formatTeksStruk(
     const totalTambahan = it.tambahan.reduce((sum, t) => sum + t.harga * t.qty, 0);
     const subtotal = (it.harga_satuan + totalTambahan) * it.qty;
 
-    lines.push(`${it.qty}x ${it.nama_produk}`);
+    const namaMenu = it.nama_produk.includes(' - ')
+      ? it.nama_produk.split(' - ').slice(1).join(' - ')
+      : it.nama_produk;
+
+    lines.push(`${it.qty}x ${namaMenu}`);
     for (const t of it.tambahan) {
       lines.push(`   + ${t.nama} (${formatRupiah(t.harga)})`);
     }
@@ -60,15 +72,15 @@ export function formatTeksStruk(
 
   lines.push(garisPutus);
   if (profil.pesanFooter) {
-    lines.push(`  ${profil.pesanFooter}`);
+    lines.push(centerLine(profil.pesanFooter));
   }
   if (profil.instagram) {
-    lines.push(`  IG: ${profil.instagram}`);
+    lines.push(centerLine(`IG: ${profil.instagram}`));
   }
   if (profil.wifiInfo) {
-    lines.push(`  WiFi: ${profil.wifiInfo}`);
+    lines.push(centerLine(`WiFi: ${profil.wifiInfo}`));
   }
-  lines.push('  Selamat Menikmati Hidangan!');
+  lines.push(centerLine('Selamat Menikmati Hidangan!'));
   lines.push(garisPanjang);
 
   return lines.join('\n');

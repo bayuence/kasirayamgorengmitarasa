@@ -181,14 +181,36 @@ export async function cetakStrukBluetooth(teksStruk: string): Promise<boolean> {
     }
 
     const encoder = new TextEncoder();
-    const escInit = new Uint8Array([0x1b, 0x40]); // ESC @ (Initialize printer)
-    const escFeed = new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a]); // 4x LF
-    const bodyBytes = encoder.encode(teksStruk);
+    // Bersihkan non-breaking space (\u00A0) dari Intl.NumberFormat agar tidak jadi karakter aneh di printer thermal
+    const cleanText = teksStruk.replace(/\u00A0/g, ' ');
 
-    const fullPayload = new Uint8Array(escInit.length + bodyBytes.length + escFeed.length);
-    fullPayload.set(escInit, 0);
-    fullPayload.set(bodyBytes, escInit.length);
-    fullPayload.set(escFeed, escInit.length + bodyBytes.length);
+    const chunksToSend: Uint8Array[] = [new Uint8Array([0x1b, 0x40])]; // ESC @ Init
+    const parts = cleanText.split(/(<<CENTER_BIG>>[\s\S]*?<<END>>)/g);
+
+    for (const part of parts) {
+      if (part.startsWith('<<CENTER_BIG>>') && part.endsWith('<<END>>')) {
+        const inner = part.slice(14, -7).trim();
+        chunksToSend.push(new Uint8Array([0x1b, 0x61, 0x01])); // Center
+        chunksToSend.push(new Uint8Array([0x1b, 0x45, 0x01])); // Bold ON
+        chunksToSend.push(new Uint8Array([0x1d, 0x21, 0x11])); // Double width & height
+        chunksToSend.push(encoder.encode(inner + '\n'));
+        chunksToSend.push(new Uint8Array([0x1d, 0x21, 0x00])); // Normal size
+        chunksToSend.push(new Uint8Array([0x1b, 0x45, 0x00])); // Bold OFF
+        chunksToSend.push(new Uint8Array([0x1b, 0x61, 0x00])); // Left align
+      } else if (part) {
+        chunksToSend.push(encoder.encode(part));
+      }
+    }
+
+    chunksToSend.push(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a])); // 4x LF
+
+    const totalLen = chunksToSend.reduce((s, a) => s + a.length, 0);
+    const fullPayload = new Uint8Array(totalLen);
+    let offset = 0;
+    for (const arr of chunksToSend) {
+      fullPayload.set(arr, offset);
+      offset += arr.length;
+    }
 
     // Kirim per 20 byte agar aman untuk semua MTU Bluetooth LE (termasuk EPPOS EP58M)
     const chunkSize = 20;

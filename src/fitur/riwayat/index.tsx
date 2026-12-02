@@ -223,7 +223,7 @@ export function LayarRiwayat() {
                           const teks = formatTeksStruk(
                             item.pesanan,
                             item.items,
-                            item.nomorAntrean,
+                            'Kasir',
                             getProfilOutlet(item.pesanan.outlet_id || outletAktifSignal.value?.id),
                           );
                           const ok = await cetakStrukBluetooth(teks);
