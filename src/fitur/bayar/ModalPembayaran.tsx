@@ -132,10 +132,9 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
         bayar: nominalBayar,
         kembalian,
         catatan: [
-          jenis === 'bawa_pulang' ? 'Takeaway' : 'Dine In',
           namaPemesan ? `a.n. ${namaPemesan}` : '',
           catatan,
-        ].filter(Boolean).join(' • '),
+        ].filter(Boolean).join(' • ') || undefined,
         items: payloadItems,
       });
 

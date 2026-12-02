@@ -16,24 +16,39 @@ export function formatTeksStruk(
 
   const garisPanjang = '================================';
   const garisPutus = '--------------------------------';
-  const centerLine = (text: string, width = 32): string => {
-    const clean = text.trim();
-    if (clean.length >= width) return clean;
-    const pad = Math.floor((width - clean.length) / 2);
-    return ' '.repeat(pad) + clean;
+  const wrapAndCenter = (text: string, width = 32): string[] => {
+    const words = text.trim().split(/\s+/);
+    const wrapped: string[] = [];
+    let current = '';
+    for (const w of words) {
+      if (!current) {
+        current = w;
+      } else if (current.length + 1 + w.length <= width) {
+        current += ' ' + w;
+      } else {
+        wrapped.push(current);
+        current = w;
+      }
+    }
+    if (current) wrapped.push(current);
+    return wrapped.map((line) => {
+      if (line.length >= width) return line;
+      const pad = Math.floor((width - line.length) / 2);
+      return ' '.repeat(pad) + line;
+    });
   };
   let lines: string[] = [];
 
   lines.push(garisPanjang);
-  lines.push(centerLine((profil.namaToko || 'AYAM GORENG MITARASA').toUpperCase()));
+  lines.push(...wrapAndCenter((profil.namaToko || 'AYAM GORENG MITARASA').toUpperCase()));
   if (profil.slogan) {
-    lines.push(centerLine(profil.slogan));
+    lines.push(...wrapAndCenter(profil.slogan));
   }
   if (profil.alamat) {
-    lines.push(centerLine(profil.alamat));
+    lines.push(...wrapAndCenter(profil.alamat));
   }
   if (profil.telepon) {
-    lines.push(centerLine(`Telp: ${profil.telepon}`));
+    lines.push(...wrapAndCenter(`Telp: ${profil.telepon}`));
   }
   lines.push(garisPanjang);
 
@@ -72,15 +87,15 @@ export function formatTeksStruk(
 
   lines.push(garisPutus);
   if (profil.pesanFooter) {
-    lines.push(centerLine(profil.pesanFooter));
+    lines.push(...wrapAndCenter(profil.pesanFooter));
   }
   if (profil.instagram) {
-    lines.push(centerLine(`IG: ${profil.instagram}`));
+    lines.push(...wrapAndCenter(`IG: ${profil.instagram}`));
   }
   if (profil.wifiInfo) {
-    lines.push(centerLine(`WiFi: ${profil.wifiInfo}`));
+    lines.push(...wrapAndCenter(`WiFi: ${profil.wifiInfo}`));
   }
-  lines.push(centerLine('Selamat Menikmati Hidangan!'));
+  lines.push(...wrapAndCenter('Selamat Menikmati Hidangan!'));
   lines.push(garisPanjang);
 
   return lines.join('\n');
