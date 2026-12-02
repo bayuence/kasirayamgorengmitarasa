@@ -27,6 +27,7 @@ import {
   inisialisasiPrinterBluetooth,
   printerTerhubungSignal,
   printerMenghubungkanSignal,
+  isFullscreenPosSignal,
 } from './util/printer.js';
 import { statusSinkronSignal, pendingOutboxCountSignal } from './state/sinkron.js';
 import { sessionSignal, inisialisasiSesi, perkayaSesiDariPresensi } from './state/sesi.js';
@@ -59,7 +60,7 @@ export function App() {
 
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
   const [isDesktopSidebarHidden, setIsDesktopSidebarHidden] = useState(false);
-  const [isFullscreenPos, setIsFullscreenPos] = useState(false);
+  const isFullscreenPos = isFullscreenPosSignal.value;
   const [waktuSekarang, setWaktuSekarang] = useState<string>(() => {
     const d = new Date();
     return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
@@ -74,7 +75,7 @@ export function App() {
     }, 1000);
     const handleFullscreenChange = () => {
       if (!document.fullscreenElement) {
-        setIsFullscreenPos(false);
+        isFullscreenPosSignal.value = false;
       }
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
@@ -85,8 +86,8 @@ export function App() {
   }, []);
 
   const toggleFullscreenPos = async () => {
-    const next = !isFullscreenPos;
-    setIsFullscreenPos(next);
+    const next = !isFullscreenPosSignal.value;
+    isFullscreenPosSignal.value = next;
     try {
       if (next && document.documentElement.requestFullscreen) {
         await document.documentElement.requestFullscreen();

@@ -4,6 +4,7 @@ import { getTanggalLokal, formatNomorAntrean, batalkanPesananLokal } from '../..
 import { sinkronkanPesananDariSupabase } from '../../data/riwayat-sync.js';
 import { formatRupiah } from '../../util/rupiah.js';
 import { getProfilOutlet, outletAktifSignal } from '../../data/outlet.js';
+import { cetakStrukBluetooth, printerTerhubungSignal } from '../../util/printer.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
 import { sessionSignal } from '../../state/sesi.js';
 import { formatTanggalPanjang, formatWaktu, formatTanggalWaktu, formatStrukWaktu } from '../../util/tanggal.js';
@@ -215,9 +216,19 @@ export function LayarRiwayat() {
                     </span>
                     <button
                       type="button"
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
                         setPesananDipilih(item);
+                        if (printerTerhubungSignal.value) {
+                          const teks = formatTeksStruk(
+                            item.pesanan,
+                            item.items,
+                            item.nomorAntrean,
+                            getProfilOutlet(item.pesanan.outlet_id || outletAktifSignal.value?.id),
+                          );
+                          const ok = await cetakStrukBluetooth(teks);
+                          if (ok) return;
+                        }
                         setTimeout(() => window.print(), 100);
                       }}
                       style={{

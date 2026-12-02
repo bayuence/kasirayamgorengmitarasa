@@ -7,6 +7,7 @@ export interface InfoPrinterBluetooth {
 
 export const printerTerhubungSignal = signal<InfoPrinterBluetooth | null>(null);
 export const printerMenghubungkanSignal = signal<boolean>(false);
+export const isFullscreenPosSignal = signal<boolean>(false);
 
 const STORAGE_KEY = 'mitarasa_bt_printer';
 const BT_SERVICES = [
@@ -150,4 +151,60 @@ export async function pastikanPrinterTerhubung(): Promise<any> {
 
 export function getGattServerPrinter(): any {
   return gattServerAktif;
+}
+
+/**
+ * Kirim teks struk ESC/POS langsung ke printer thermal Bluetooth (EPPOS EP58M, dll.)
+ */
+export async function cetakStrukBluetooth(teksStruk: string): Promise<boolean> {
+  const server = await pastikanPrinterTerhubung();
+  if (!server) return false;
+
+  try {
+    const services = await server.getPrimaryServices();
+    let targetChar: any = null;
+
+    for (const service of services) {
+      const chars = await service.getCharacteristics();
+      for (const c of chars) {
+        if (c.properties?.write || c.properties?.writeWithoutResponse) {
+          targetChar = c;
+          break;
+        }
+      }
+      if (targetChar) break;
+    }
+
+    if (!targetChar) {
+      alert('Karakteristik tulis (Write) pada printer Bluetooth tidak ditemukan.');
+      return false;
+    }
+
+    const encoder = new TextEncoder();
+    const escInit = new Uint8Array([0x1b, 0x40]); // ESC @ (Initialize printer)
+    const escFeed = new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a]); // 4x LF
+    const bodyBytes = encoder.encode(teksStruk);
+
+    const fullPayload = new Uint8Array(escInit.length + bodyBytes.length + escFeed.length);
+    fullPayload.set(escInit, 0);
+    fullPayload.set(bodyBytes, escInit.length);
+    fullPayload.set(escFeed, escInit.length + bodyBytes.length);
+
+    // Kirim per 20 byte agar aman untuk semua MTU Bluetooth LE (termasuk EPPOS EP58M)
+    const chunkSize = 20;
+    for (let i = 0; i < fullPayload.length; i += chunkSize) {
+      const chunk = fullPayload.slice(i, i + chunkSize);
+      if (targetChar.properties?.writeWithoutResponse && typeof targetChar.writeValueWithoutResponse === 'function') {
+        await targetChar.writeValueWithoutResponse(chunk);
+      } else {
+        await targetChar.writeValue(chunk);
+      }
+    }
+
+    return true;
+  } catch (err: any) {
+    console.warn('Gagal cetak via Bluetooth:', err);
+    alert(`Gagal mengirim data ke printer Bluetooth: ${err?.message || 'Coba sambungkan ulang printer'}`);
+    return false;
+  }
 }

@@ -34,6 +34,7 @@ import {
   hubungkanPrinterBluetooth,
   printerTerhubungSignal,
   printerMenghubungkanSignal,
+  isFullscreenPosSignal,
 } from '../../util/printer.js';
 import { ModalPembayaran } from '../bayar/ModalPembayaran.js';
 
@@ -311,7 +312,8 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           </button>
         </div>
 
-        {/* Kanan: Tombol Printer Bluetooth & Jam Berjalan */}
+        {/* Kanan: Tombol Printer Bluetooth & Jam Berjalan (Hanya saat Mode Layar Penuh) */}
+        {isFullscreenPosSignal.value && (
         <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -337,6 +339,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
             {waktuKasir}
           </div>
         </div>
+        )}
       </div>
 
       {/* ── 2. Search Bar & Horizontal Category Scroll ── */}

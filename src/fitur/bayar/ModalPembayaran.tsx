@@ -12,6 +12,7 @@ import {
 import { sessionSignal } from '../../state/sesi.js';
 import { simpanTransaksiBaru, type HasilTransaksi } from '../../data/outbox.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
+import { cetakStrukBluetooth, printerTerhubungSignal } from '../../util/printer.js';
 import {
   konfigurasiTunaiSignal,
   urutkanPecahanKasir,
@@ -146,7 +147,18 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
     }
   };
 
-  const handleCetak = () => {
+  const handleCetak = async () => {
+    if (printerTerhubungSignal.value && hasilTransaksi) {
+      const namaKasir = sessionSignal.value?.nama || 'Kasir';
+      const teks = formatTeksStruk(
+        hasilTransaksi.pesanan,
+        hasilTransaksi.itemPesanan,
+        hasilTransaksi.nomorAntreanFormatted,
+        getProfilOutlet(),
+      );
+      const ok = await cetakStrukBluetooth(teks);
+      if (ok) return;
+    }
     window.print();
   };
 
