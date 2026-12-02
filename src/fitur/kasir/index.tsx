@@ -265,9 +265,9 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
   const cartItemToppingAktif = bukaToppingProdukId ? getItemKeranjang(bukaToppingProdukId) : null;
 
   return (
-    <div class="w-full max-w-full pb-36 md:pb-0 bg-slate-50 min-h-screen md:min-h-0 md:flex md:items-start">
+    <div class="w-full max-w-full pb-36 md:pb-0 bg-slate-50 min-h-screen md:min-h-0 md:h-full md:overflow-hidden md:flex md:items-stretch">
       {/* ── SISI KIRI: KATALOG MENU (65-70% di Tablet/Desktop) ── */}
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-0 md:h-full md:overflow-y-auto">
       {/* ── Toast Notifikasi Cepat ── */}
       {pesanSukses && (
         <div class="fixed top-14 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-semibold z-50 shadow-lg flex items-center gap-2">
@@ -1123,7 +1123,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           )}
         </button>
       ) : (
-      <aside class="hidden md:flex md:flex-col md:w-80 lg:w-96 md:shrink-0 md:sticky md:top-0 md:h-[calc(100dvh-56px)] md:bg-white md:border-l md:border-slate-200">
+      <aside class="hidden md:flex md:flex-col md:w-80 lg:w-96 md:shrink-0 md:h-full md:bg-white md:border-l md:border-slate-200">
         <div class="p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-black text-slate-900">Keranjang Pesanan</h2>
