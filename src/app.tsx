@@ -33,7 +33,7 @@ import {
   isFullscreenPosSignal,
 } from './util/printer.js';
 import { statusSinkronSignal, pendingOutboxCountSignal } from './state/sinkron.js';
-import { sessionSignal, inisialisasiSesi, perkayaSesiDariPresensi, getNamaKasirAktif } from './state/sesi.js';
+import { sessionSignal, inisialisasiSesi, perkayaSesiDariPresensi, getNamaKasirAktif, hapusSesi } from './state/sesi.js';
 import { inisialisasiSinkronisasiOtomatis } from './data/sync.js';
 import { mulaiRealtimeSupabase } from './data/realtime.js';
 
@@ -531,6 +531,31 @@ export function App() {
                 })}
               </div>
             )}
+          </div>
+
+          <div style={{ padding: '12px 10px', borderTop: '1px solid #f1f5f9' }}>
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm('Keluar dari sesi kasir saat ini?')) {
+                  hapusSesi();
+                  window.location.hash = '#/login';
+                }
+              }}
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: '8px',
+                border: '1px solid #fecaca',
+                background: '#ffffff',
+                color: '#b91c1c',
+                fontSize: '0.8125rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Keluar dari Sesi
+            </button>
           </div>
         </aside>
 
