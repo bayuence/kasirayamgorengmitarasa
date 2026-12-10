@@ -673,7 +673,7 @@ export function LayarRiwayatAdmin() {
                             if (confirm(`Hapus permanen transaksi ${item.nomorAntrean} (${formatRupiah(item.pesanan.total)})?`)) {
                               await hapusPesananPermanen(item.pesanan.id);
                               notifikasi(`Transaksi ${item.nomorAntrean} berhasil dihapus`);
-                              await muatRiwayat();
+                              await muatData();
                             }
                           }}
                           class="p-1 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-md border border-rose-200 transition-colors cursor-pointer"
