@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'preact/hooks';
-import { type PengeluaranItem } from '../../data/db.js';
+import { type PengeluaranItem, type OutletItem } from '../../data/db.js';
 import {
   muatPengeluaran,
   simpanPengeluaran,
   hapusPengeluaran,
-  KATEGORI_PENGELUARAN,
 } from '../../data/pengeluaran.js';
-import { formatRupiah } from '../../util/rupiah.js';
+import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import { getTanggalLokal } from '../../data/outbox.js';
-import { outletAktifSignal } from '../../data/outlet.js';
+import { outletAktifSignal, muatSemuaOutlet } from '../../data/outlet.js';
 import { sessionSignal } from '../../state/sesi.js';
 import { formatTanggalPanjang, formatWaktu } from '../../util/tanggal.js';
 import { IconCheck, IconTutup, IconPlus } from '../../komponen/Icon.js';
@@ -21,12 +20,22 @@ export function LayarPengeluaran() {
 
   // Form Input Modal Pengeluaran
   const [bukaForm, setBukaForm] = useState(false);
-  const [kategori, setKategori] = useState<string>(KATEGORI_PENGELUARAN[0]);
+  const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
+  const [outletPilihId, setOutletPilihId] = useState<string>(outletAktifSignal.value?.id || '');
   const [keterangan, setKeterangan] = useState('');
   const [nominal, setNominal] = useState<number>(0);
   const [metode, setMetode] = useState<'tunai' | 'transfer'>('tunai');
 
   const outlet = outletAktifSignal.value;
+
+  useEffect(() => {
+    muatSemuaOutlet().then((list) => {
+      setDaftarOutlet(list);
+      if (!outletPilihId && list.length > 0) {
+        setOutletPilihId(outletAktifSignal.value?.id || list[0].id);
+      }
+    }).catch(() => {});
+  }, []);
 
   const notifikasi = (teks: string) => {
     setPesanNotif(teks);
@@ -61,14 +70,15 @@ export function LayarPengeluaran() {
     }
 
     try {
+      const targetOutlet = daftarOutlet.find((o) => o.id === outletPilihId) || outlet;
       await simpanPengeluaran({
         tanggal,
-        kategori,
+        kategori: 'Belanja & Operasional',
         keterangan,
         nominal,
         metode,
-        outlet_id: outlet?.id || null,
-        outlet_nama: outlet?.nama || 'Cabang Utama',
+        outlet_id: targetOutlet?.id || null,
+        outlet_nama: targetOutlet?.nama || 'Cabang Utama',
       });
 
       notifikasi(`Pengeluaran ${formatRupiah(nominal)} berhasil dicatat!`);
@@ -257,18 +267,23 @@ export function LayarPengeluaran() {
             <form onSubmit={handleSubmit} class="space-y-3 text-xs">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                  Kategori Biaya:
+                  Untuk Cabang / Toko:
                 </label>
                 <select
-                  value={kategori}
-                  onChange={(e) => setKategori((e.target as HTMLSelectElement).value)}
-                  class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-hidden"
+                  required
+                  value={outletPilihId}
+                  onChange={(e) => setOutletPilihId((e.target as HTMLSelectElement).value)}
+                  class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-hidden cursor-pointer"
                 >
-                  {KATEGORI_PENGELUARAN.map((k) => (
-                    <option key={k} value={k}>
-                      {k}
-                    </option>
-                  ))}
+                  {daftarOutlet.length === 0 ? (
+                    <option value="">Belum ada cabang terdaftar</option>
+                  ) : (
+                    daftarOutlet.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.nama} ({o.kode})
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
 
@@ -279,13 +294,12 @@ export function LayarPengeluaran() {
                 <div class="relative">
                   <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-slate-400">Rp</span>
                   <input
-                    type="number"
-                    min={1000}
-                    step={1000}
+                    type="text"
+                    inputMode="numeric"
                     required
-                    placeholder="Contoh: 25000"
-                    value={nominal || ''}
-                    onInput={(e) => setNominal(Number((e.target as HTMLInputElement).value) || 0)}
+                    placeholder="Contoh: 25.000"
+                    value={nominal ? formatRibuan(nominal) : ''}
+                    onInput={(e) => setNominal(parseRibuan((e.target as HTMLInputElement).value))}
                     class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold text-slate-900 tabular-nums focus:outline-hidden"
                   />
                 </div>

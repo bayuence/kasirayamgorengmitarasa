@@ -375,19 +375,6 @@ function DetailTransaksi({
           </span>
         </div>
 
-        {/* Ringkasan Profit Transaksi Ini */}
-        {!isBatal && (
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex justify-between items-center text-xs">
-            <div>
-              <span class="text-[10px] uppercase font-bold text-emerald-800 block">Laba Kotor Transaksi</span>
-              <span class="text-[10px] text-emerald-700">Modal Bahan: {formatRupiah(hpp)}</span>
-            </div>
-            <strong class="text-sm font-black text-emerald-900 tabular-nums">
-              +{formatRupiah(laba)}
-            </strong>
-          </div>
-        )}
-
         <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-3">
           <div><p class="text-slate-400 text-[10px]">Waktu</p><p class="font-bold text-slate-900">{formatWaktu(pesanan.waktu)}</p></div>
           <div><p class="text-slate-400 text-[10px]">Metode</p><p class="font-bold text-slate-900 uppercase">{pesanan.metode || '-'}</p></div>
@@ -687,14 +674,14 @@ export function LayarLaporan() {
         ) : detailPesanan ? (
           <DetailTransaksi data={detailPesanan} onKembali={() => setDetailPesanan(null)} />
         ) : tabAktif === 'ringkasan' ? (
-          /* ── TAB RINGKASAN: PEMISAHAN OMZET, HPP, LABA KOTOR, BIAYA, LABA BERSIH ── */
+          /* ── TAB RINGKASAN: REKAP SETORAN & ARUS KAS HARIAN KASIR (TANPA HPP/LABA) ── */
           <div class="space-y-4">
-            {/* 1. PEMISAHAN JELAS OMZET vs LABA BERSIH */}
+            {/* 1. TOTAL PENJUALAN vs ESTIMASI UANG FISIK DI LACI */}
             <div class="grid grid-cols-2 gap-3">
               {/* Card Omzet */}
               <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md">
                 <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                  1. Total Omzet Penjualan
+                  1. Total Penjualan (Omzet)
                 </span>
                 <span class="text-xl sm:text-2xl font-black block mt-1 tabular-nums">
                   {formatRupiah(aktif.totalOmzet)}
@@ -704,58 +691,56 @@ export function LayarLaporan() {
                 </p>
               </div>
 
-              {/* Card Laba Bersih */}
+              {/* Card Uang Fisik di Laci / Setoran Tunai */}
               <div class="bg-emerald-600 text-white rounded-2xl p-4 shadow-md">
                 <span class="text-[10px] font-black uppercase tracking-wider text-emerald-200 block">
-                  2. Keuntungan Laba Bersih
+                  2. Uang Fisik di Laci
                 </span>
                 <span class="text-xl sm:text-2xl font-black block mt-1 tabular-nums">
-                  +{formatRupiah(aktif.labaBersih)}
+                  {formatRupiah(Math.max(0, aktif.totalKasAwal + aktif.totalTunai - aktif.totalPengeluaran))}
                 </span>
                 <p class="text-[10px] text-emerald-100 mt-1">
-                  Hasil murni setelah potong biaya
+                  Kas Awal + Tunai − Pengeluaran
                 </p>
               </div>
             </div>
 
-            {/* Rekapitulasi Rinci Finansial (HPP, Laba Kotor, Biaya Pengeluaran) */}
+            {/* Rekapitulasi Arus Kas Operasional Kasir */}
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
               <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
-                Bedah Arus Kas & Keuntungan Bersih
+                Rekap Setoran &amp; Arus Kas Kasir
               </h3>
 
               <div class="space-y-2 text-xs">
                 <div class="flex justify-between items-center p-2 rounded-xl bg-slate-50">
-                  <span class="font-bold text-slate-600">Total Omzet Penjualan (Kotor)</span>
-                  <strong class="font-black text-slate-900 tabular-nums">{formatRupiah(aktif.totalOmzet)}</strong>
+                  <span class="font-bold text-slate-600">Uang Awal Toko (Modal Kembalian)</span>
+                  <strong class="font-black text-slate-900 tabular-nums">{formatRupiah(aktif.totalKasAwal)}</strong>
                 </div>
 
-                <div class="flex justify-between items-center p-2 rounded-xl bg-amber-50/70 border border-amber-200/70">
-                  <span class="font-bold text-amber-900">Modal Pokok Menu (HPP Bahan Baku)</span>
-                  <strong class="font-black text-amber-950 tabular-nums">-{formatRupiah(aktif.totalHpp)}</strong>
+                <div class="flex justify-between items-center p-2 rounded-xl bg-emerald-50/70 border border-emerald-200/70">
+                  <span class="font-bold text-emerald-900">Penjualan Tunai (Masuk Laci)</span>
+                  <strong class="font-black text-emerald-950 tabular-nums">+{formatRupiah(aktif.totalTunai)}</strong>
                 </div>
 
-                <div class="flex justify-between items-center p-2 rounded-xl bg-blue-50/80 border border-blue-200/80">
-                  <span class="font-bold text-blue-900">
-                    Laba Kotor Toko ({aktif.marginKotorPersen}% Margin)
-                  </span>
-                  <strong class="font-black text-blue-950 tabular-nums">+{formatRupiah(aktif.totalLabaKotor)}</strong>
+                <div class="flex justify-between items-center p-2 rounded-xl bg-indigo-50/80 border border-indigo-200/80">
+                  <span class="font-bold text-indigo-900">Penjualan QRIS (Non-Tunai)</span>
+                  <strong class="font-black text-indigo-950 tabular-nums">{formatRupiah(aktif.totalQris)}</strong>
                 </div>
 
                 <div class="flex justify-between items-center p-2 rounded-xl bg-rose-50/80 border border-rose-200/80">
                   <span class="font-bold text-rose-900">
-                    Biaya Pengeluaran Operasional ({pengeluaranAktif.length} catatan)
+                    Pengeluaran Toko ({pengeluaranAktif.length} catatan)
                   </span>
                   <strong class="font-black text-rose-950 tabular-nums">-{formatRupiah(aktif.totalPengeluaran)}</strong>
                 </div>
 
                 <div class="flex justify-between items-center p-3 rounded-xl bg-emerald-50 border border-emerald-300">
                   <div>
-                    <span class="font-black text-emerald-950 block text-xs">Laba Bersih Akhir Toko</span>
-                    <span class="text-[10px] text-emerald-700">Laba Kotor dikurangi Semua Biaya Pengeluaran</span>
+                    <span class="font-black text-emerald-950 block text-xs">Total Setoran Tunai (Uang Fisik Laci)</span>
+                    <span class="text-[10px] text-emerald-700">Uang Awal + Penjualan Tunai − Pengeluaran</span>
                   </div>
                   <strong class="text-base font-black text-emerald-950 tabular-nums font-mono">
-                    +{formatRupiah(aktif.labaBersih)}
+                    {formatRupiah(Math.max(0, aktif.totalKasAwal + aktif.totalTunai - aktif.totalPengeluaran))}
                   </strong>
                 </div>
               </div>
@@ -841,11 +826,6 @@ export function LayarLaporan() {
                         }`}>
                           {isBatal ? 'BATAL' : (pesanan.metode || '-').toUpperCase()}
                         </span>
-                        {!isBatal && (
-                          <span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                            Laba: +{formatRupiah(laba)}
-                          </span>
-                        )}
                       </div>
                       <p class="text-[11px] text-slate-500 mt-0.5 truncate">
                         {totalItem} item · {formatWaktu(pesanan.waktu)}

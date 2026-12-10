@@ -5,9 +5,47 @@ export interface InfoPrinterBluetooth {
   nama: string;
 }
 
+export type StatusPrinter =
+  | 'tidak_didukung'
+  | 'bluetooth_mati'
+  | 'belum_dipasangkan'
+  | 'mencari'
+  | 'terhubung';
+
 export const printerTerhubungSignal = signal<InfoPrinterBluetooth | null>(null);
 export const printerMenghubungkanSignal = signal<boolean>(false);
 export const isFullscreenPosSignal = signal<boolean>(false);
+export const statusPrinterSignal = signal<StatusPrinter>('belum_dipasangkan');
+
+/** Label singkat untuk tombol printer di header */
+export function labelPrinter(): string {
+  switch (statusPrinterSignal.value) {
+    case 'terhubung':
+      return printerTerhubungSignal.value?.nama || 'Printer';
+    case 'mencari':
+      return 'Menyambung...';
+    case 'bluetooth_mati':
+      return 'Bluetooth Mati';
+    case 'tidak_didukung':
+      return 'Tidak Didukung';
+    default:
+      return 'Pilih Printer';
+  }
+}
+
+/** Warna tombol printer sesuai status */
+export function gayaPrinter(): { bg: string; border: string; color: string } {
+  switch (statusPrinterSignal.value) {
+    case 'terhubung':
+      return { bg: '#2563eb', border: '#2563eb', color: '#ffffff' };
+    case 'mencari':
+      return { bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8' };
+    case 'bluetooth_mati':
+      return { bg: '#fef2f2', border: '#fecaca', color: '#b91c1c' };
+    default:
+      return { bg: '#ffffff', border: '#e2e8f0', color: '#334155' };
+  }
+}
 
 const STORAGE_KEY = 'mitarasa_bt_printer';
 const BT_SERVICES = [
@@ -21,27 +59,129 @@ let gattServerAktif: any = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let manualDisconnect = false;
 
+function tandaiTerhubung(device: any) {
+  printerTerhubungSignal.value = {
+    id: device.id || 'bt-printer',
+    nama: device.name || 'Printer Thermal',
+  };
+  statusPrinterSignal.value = 'terhubung';
+}
+
 async function sambungkanGatt(device: any): Promise<boolean> {
   if (!device?.gatt) return false;
   try {
     if (device.gatt.connected) {
       gattServerAktif = device.gatt;
-      printerTerhubungSignal.value = {
-        id: device.id || 'bt-printer',
-        nama: device.name || 'Printer Thermal',
-      };
+      tandaiTerhubung(device);
       return true;
     }
 
     gattServerAktif = await device.gatt.connect();
-    printerTerhubungSignal.value = {
-      id: device.id || 'bt-printer',
-      nama: device.name || 'Printer Thermal',
-    };
+    tandaiTerhubung(device);
     return true;
+  } catch {
+    gattServerAktif = null;
+    return false;
+  }
+}
+
+/** Dengarkan iklan sinyal printer: begitu printer menyala & terjangkau, langsung sambung otomatis */
+async function pantauKehadiranPrinter(device: any) {
+  if (!device || device.__mitarasaWatching || typeof device.watchAdvertisements !== 'function') return;
+  try {
+    device.__mitarasaWatching = true;
+    device.addEventListener('advertisementreceived', async () => {
+      if (manualDisconnect || gattServerAktif?.connected) return;
+      await sambungkanGatt(device);
+    });
+    await device.watchAdvertisements();
+  } catch {
+    device.__mitarasaWatching = false;
+  }
+}
+
+function bacaPrinterTersimpan(): InfoPrinterBluetooth | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as InfoPrinterBluetooth) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cek status Bluetooth perangkat & coba sambung otomatis ke printer yang pernah diizinkan.
+ * Tidak membutuhkan klik pengguna.
+ */
+export async function cobaSambungOtomatis(): Promise<boolean> {
+  if (typeof navigator === 'undefined' || !('bluetooth' in navigator)) {
+    statusPrinterSignal.value = 'tidak_didukung';
+    return false;
+  }
+  const bt = (navigator as any).bluetooth;
+
+  try {
+    if (typeof bt.getAvailability === 'function') {
+      const aktif = await bt.getAvailability();
+      if (!aktif) {
+        statusPrinterSignal.value = 'bluetooth_mati';
+        printerTerhubungSignal.value = null;
+        return false;
+      }
+    }
+
+    if (gattServerAktif?.connected && deviceAktif) {
+      tandaiTerhubung(deviceAktif);
+      return true;
+    }
+
+    if (!deviceAktif && typeof bt.getDevices === 'function') {
+      const devices: any[] = await bt.getDevices();
+      const saved = bacaPrinterTersimpan();
+      const match =
+        devices.find((d) => saved && (d.id === saved.id || d.name === saved.nama)) || devices[0];
+      if (match) {
+        deviceAktif = match;
+        pasangListenerPutus(match);
+        pantauKehadiranPrinter(match);
+      }
+    }
+
+    if (!deviceAktif) {
+      statusPrinterSignal.value = 'belum_dipasangkan';
+      return false;
+    }
+
+    if (!printerTerhubungSignal.value) statusPrinterSignal.value = 'mencari';
+    const ok = await sambungkanGatt(deviceAktif);
+    if (!ok && !printerTerhubungSignal.value) statusPrinterSignal.value = 'mencari';
+    return ok;
   } catch {
     return false;
   }
+}
+
+let autoLoopAktif = false;
+
+/** Jalankan pemantauan otomatis: cek berkala, saat tab aktif lagi, & saat Bluetooth dinyalakan */
+function mulaiAutoLoop() {
+  if (autoLoopAktif || typeof window === 'undefined') return;
+  autoLoopAktif = true;
+
+  setInterval(() => {
+    if (!manualDisconnect && !gattServerAktif?.connected) cobaSambungOtomatis();
+  }, 5000);
+
+  const cek = () => {
+    if (!manualDisconnect) cobaSambungOtomatis();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') cek();
+  });
+  window.addEventListener('focus', cek);
+  try {
+    (navigator as any).bluetooth?.addEventListener?.('availabilitychanged', cek);
+  } catch {}
 }
 
 function pasangListenerPutus(device: any) {
@@ -51,6 +191,7 @@ function pasangListenerPutus(device: any) {
   device.addEventListener('gattserverdisconnected', () => {
     gattServerAktif = null;
     printerTerhubungSignal.value = null;
+    statusPrinterSignal.value = 'mencari';
 
     if (manualDisconnect) return;
 
@@ -73,27 +214,56 @@ function pasangListenerPutus(device: any) {
  * Inisialisasi otomatis saat aplikasi dibuka: cek printer yang pernah dipasangkan
  */
 export async function inisialisasiPrinterBluetooth(): Promise<void> {
-  if (typeof navigator === 'undefined' || !('bluetooth' in navigator)) return;
-  if (typeof localStorage === 'undefined') return;
-
-  const savedRaw = localStorage.getItem(STORAGE_KEY);
-  if (!savedRaw) return;
-
-  try {
-    const saved = JSON.parse(savedRaw) as InfoPrinterBluetooth;
-    const bt = (navigator as any).bluetooth;
-    if (typeof bt.getDevices !== 'function') return;
-
-    const devices: any[] = await bt.getDevices();
-    const match = devices.find((d) => d.id === saved.id || (saved.nama && d.name === saved.nama));
-    if (match) {
-      deviceAktif = match;
-      pasangListenerPutus(match);
-      await sambungkanGatt(match);
-    }
-  } catch {
-    // Abaikan jika browser belum mengizinkan getDevices
+  if (typeof navigator === 'undefined' || !('bluetooth' in navigator)) {
+    statusPrinterSignal.value = 'tidak_didukung';
+    return;
   }
+  await cobaSambungOtomatis();
+  mulaiAutoLoop();
+}
+
+/**
+ * Aksi tombol printer di header: otomatis pintar.
+ * - Sudah terhubung  -> tampilkan info, tawarkan ganti printer
+ * - Printer sudah pernah diizinkan -> sambung otomatis tanpa memilih ulang
+ * - Bluetooth mati -> beri tahu untuk menyalakan
+ * - Belum pernah dipasangkan -> buka pemilih perangkat sekali saja
+ */
+export async function klikTombolPrinter(): Promise<void> {
+  if (typeof navigator === 'undefined' || !('bluetooth' in navigator)) {
+    alert('Browser ini belum mendukung Web Bluetooth. Gunakan Google Chrome / Edge di Android, Windows, atau macOS.');
+    return;
+  }
+
+  if (statusPrinterSignal.value === 'terhubung' && gattServerAktif?.connected) {
+    const nama = printerTerhubungSignal.value?.nama || 'printer';
+    if (confirm(`Perangkat ini sudah terhubung dengan "${nama}".\n\nIngin ganti ke printer lain?`)) {
+      await hubungkanPrinterBluetooth();
+    }
+    return;
+  }
+
+  manualDisconnect = false;
+  printerMenghubungkanSignal.value = true;
+  try {
+    const ok = await cobaSambungOtomatis();
+    if (ok) return;
+    if (statusPrinterSignal.value === 'bluetooth_mati') {
+      alert('Bluetooth perangkat ini sedang mati. Nyalakan Bluetooth terlebih dahulu, lalu coba lagi.');
+      return;
+    }
+  } finally {
+    printerMenghubungkanSignal.value = false;
+  }
+
+  if (deviceAktif) {
+    // Printer sudah dikenal tapi belum terjangkau: pastikan printer menyala & dekat
+    const lanjutPilihLain = confirm(
+      `Printer "${deviceAktif.name || 'tersimpan'}" belum terdeteksi.\nPastikan printer menyala dan berada dekat perangkat (aplikasi akan menyambung otomatis begitu terdeteksi).\n\nPilih printer lain sekarang?`,
+    );
+    if (!lanjutPilihLain) return;
+  }
+  await hubungkanPrinterBluetooth();
 }
 
 /**
@@ -117,7 +287,9 @@ export async function hubungkanPrinterBluetooth(): Promise<void> {
 
     deviceAktif = device;
     pasangListenerPutus(device);
+    pantauKehadiranPrinter(device);
     await sambungkanGatt(device);
+    mulaiAutoLoop();
 
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(
@@ -142,10 +314,8 @@ export async function hubungkanPrinterBluetooth(): Promise<void> {
  */
 export async function pastikanPrinterTerhubung(): Promise<any> {
   if (gattServerAktif?.connected) return gattServerAktif;
-  if (deviceAktif) {
-    const ok = await sambungkanGatt(deviceAktif);
-    if (ok) return gattServerAktif;
-  }
+  const ok = await cobaSambungOtomatis();
+  if (ok && gattServerAktif?.connected) return gattServerAktif;
   return null;
 }
 

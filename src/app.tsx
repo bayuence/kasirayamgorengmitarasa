@@ -15,6 +15,7 @@ import { LayarHargaOutlet } from './fitur/harga-outlet/index.js';
 import { LayarPengaturanStruk } from './fitur/struk/index.js';
 import { LayarPengaturanPembayaran } from './fitur/pengaturan-pembayaran/index.js';
 import { SideMenu } from './komponen/SideMenu.js';
+import { ModalPilihKasir } from './komponen/ModalPilihKasir.js';
 import {
   IconKasir,
   IconRiwayat,
@@ -23,14 +24,16 @@ import {
 } from './komponen/Ikon.js';
 import { IconPrinter } from './komponen/Icon.js';
 import {
-  hubungkanPrinterBluetooth,
+  klikTombolPrinter,
+  labelPrinter,
+  gayaPrinter,
   inisialisasiPrinterBluetooth,
   printerTerhubungSignal,
   printerMenghubungkanSignal,
   isFullscreenPosSignal,
 } from './util/printer.js';
 import { statusSinkronSignal, pendingOutboxCountSignal } from './state/sinkron.js';
-import { sessionSignal, inisialisasiSesi, perkayaSesiDariPresensi } from './state/sesi.js';
+import { sessionSignal, inisialisasiSesi, perkayaSesiDariPresensi, getNamaKasirAktif } from './state/sesi.js';
 import { inisialisasiSinkronisasiOtomatis } from './data/sync.js';
 import { mulaiRealtimeSupabase } from './data/realtime.js';
 
@@ -59,6 +62,7 @@ export function App() {
   });
 
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false);
+  const [isPilihKasirOpen, setIsPilihKasirOpen] = useState(false);
   const [isDesktopSidebarHidden, setIsDesktopSidebarHidden] = useState(false);
   const isFullscreenPos = isFullscreenPosSignal.value;
   const [waktuSekarang, setWaktuSekarang] = useState<string>(() => {
@@ -276,36 +280,30 @@ export function App() {
           </button>
           <button
             type="button"
-            onClick={() => hubungkanPrinterBluetooth()}
+            onClick={() => klikTombolPrinter()}
             disabled={printerMenghubungkanSignal.value}
             title={
               printerTerhubungSignal.value
-                ? `Terhubung: ${printerTerhubungSignal.value.nama}`
-                : 'Cari & Sambungkan Printer Struk Bluetooth'
+                ? `Terhubung dengan: ${printerTerhubungSignal.value.nama}`
+                : labelPrinter()
             }
-            aria-label="Sambungkan Printer Struk Bluetooth"
+            aria-label="Status & Koneksi Printer Struk Bluetooth"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '5px',
               padding: '4px 8px',
               borderRadius: '6px',
-              border: printerTerhubungSignal.value ? '1px solid #2563eb' : '1px solid #e2e8f0',
-              background: printerTerhubungSignal.value ? '#2563eb' : '#ffffff',
-              color: printerTerhubungSignal.value ? '#ffffff' : '#334155',
+              border: `1px solid ${gayaPrinter().border}`,
+              background: gayaPrinter().bg,
+              color: gayaPrinter().color,
               fontSize: '0.75rem',
               fontWeight: 600,
               cursor: 'pointer',
             }}
           >
             <IconPrinter size={14} />
-            <span class="hidden sm:inline">
-              {printerMenghubungkanSignal.value
-                ? 'Mencari...'
-                : printerTerhubungSignal.value
-                  ? printerTerhubungSignal.value.nama
-                  : 'Printer'}
-            </span>
+            <span class="hidden sm:inline">{labelPrinter()}</span>
           </button>
           <div
             class="tabular-nums"
@@ -322,10 +320,10 @@ export function App() {
           >
             {waktuSekarang}
           </div>
-          {/* Mini Avatar Pill -> buka Profil Akun */}
+          {/* Mini Avatar Pill -> buka Pilih Kasir Bertugas */}
           <button
             type="button"
-            onClick={() => setIsSideMenuOpen(true)}
+            onClick={() => setIsPilihKasirOpen(true)}
             title="Buka Profil Akun"
             style={{
               display: 'flex',
@@ -375,7 +373,7 @@ export function App() {
                 whiteSpace: 'nowrap',
               }}
             >
-              {session?.nama || 'Akun'}
+              {getNamaKasirAktif()}
             </span>
           </button>
         </div>
@@ -421,6 +419,11 @@ export function App() {
         isOpen={isSideMenuOpen}
         onClose={() => setIsSideMenuOpen(false)}
         currentRoute={route}
+      />
+
+      <ModalPilihKasir
+        isOpen={isPilihKasirOpen}
+        onClose={() => setIsPilihKasirOpen(false)}
       />
 
       {/* ── Konten Halaman + Desktop Sidebar ────────────────── */}

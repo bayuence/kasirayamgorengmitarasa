@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
-import { formatRupiah } from '../../util/rupiah.js';
+import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import {
   totalHargaSignal,
   totalQtySignal,
@@ -9,7 +9,7 @@ import {
   catatanPesananSignal,
   resetKeranjang,
 } from '../../state/keranjang.js';
-import { sessionSignal } from '../../state/sesi.js';
+import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
 import { simpanTransaksiBaru, type HasilTransaksi } from '../../data/outbox.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
 import { cetakStrukBluetooth, printerTerhubungSignal } from '../../util/printer.js';
@@ -148,7 +148,7 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
 
   const handleCetak = async () => {
     if (printerTerhubungSignal.value && hasilTransaksi) {
-      const namaKasir = sessionSignal.value?.nama || 'Kasir';
+      const namaKasir = hasilTransaksi.pesanan.nama_kasir || getNamaKasirAktif();
       const teks = formatTeksStruk(
         hasilTransaksi.pesanan,
         hasilTransaksi.itemPesanan,
@@ -560,41 +560,34 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                       })}
                     </div>
 
-                    {/* Input Nominal Kustom */}
+                    {/* Input Nominal Kustom (Besar & Auto-Format Titik) */}
                     <div class="relative">
-                      <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-extrabold text-slate-400">
                         Rp
                       </span>
                       <input
                         type="text"
                         inputMode="numeric"
-                        placeholder="Atau ketik nominal lain..."
-                        value={inputKustom}
+                        placeholder="Ketik nominal uang diterima..."
+                        value={inputKustom ? formatRibuan(parseRibuan(inputKustom)) : ''}
                         onInput={(e) => handleInputKustom((e.target as HTMLInputElement).value)}
-                        class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-all tabular-nums"
+                        class="w-full pl-11 pr-3.5 py-3 bg-white border-2 border-slate-300 rounded-xl text-lg sm:text-xl font-black text-slate-900 placeholder:text-slate-400 placeholder:font-medium placeholder:text-sm focus:outline-hidden focus:border-slate-900 focus:ring-1 focus:ring-slate-900 transition-all tabular-nums"
                       />
                     </div>
                   </div>
 
-                  {/* Kotak Info Kembalian / Kekurangan */}
+                  {/* Kotak Info Kembalian / Kekurangan (Sebaris Ringkas) */}
                   <div
-                    class={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                    class={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 ${
                       kekurangan > 0
                         ? 'bg-rose-50 border-rose-200 text-rose-900'
                         : 'bg-emerald-50/80 border-emerald-200 text-emerald-950'
                     }`}
                   >
-                    <div>
-                      <span class="text-[10.5px] font-bold block uppercase tracking-wider">
-                        {kekurangan > 0 ? 'Uang Kurang:' : '✓ Kembalian:'}
-                      </span>
-                      <span class="text-[10px] opacity-80 block">
-                        {kekurangan > 0
-                          ? 'Nominal belum mencukupi'
-                          : `Diterima: ${formatRupiah(nominalBayar)}`}
-                      </span>
-                    </div>
-                    <strong class="text-base sm:text-lg font-black tabular-nums">
+                    <span class="text-xs font-bold uppercase tracking-wider">
+                      {kekurangan > 0 ? 'Uang Kurang' : 'Kembalian'}
+                    </span>
+                    <strong class="text-sm font-extrabold tabular-nums">
                       {kekurangan > 0 ? formatRupiah(kekurangan) : formatRupiah(kembalian)}
                     </strong>
                   </div>

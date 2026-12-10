@@ -83,6 +83,7 @@ export interface PesananItem {
   uang_awal_id?: string | null;
   shift_id?: string | null;
   kasir_id: string;
+  nama_kasir?: string;
   outlet_id?: string | null;
 }
 
@@ -115,6 +116,7 @@ export interface PengeluaranItem {
 export interface UangAwalItem {
   id: string;
   kasir_id: string;
+  nama_kasir?: string;
   kasir_nama?: string;
   tanggal?: string; // YYYY-MM-DD
   buka_pada: string; // ISO 8601 lengkap dengan jam:menit:detik

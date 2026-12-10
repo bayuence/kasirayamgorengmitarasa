@@ -785,6 +785,24 @@ export function LayarLogin() {
               </div>
             </>
           )}
+
+          {/* Credit Footer */}
+          <div style={{ textAlign: 'center', marginTop: '20px', fontSize: '0.75rem', color: '#94a3b8' }}>
+            published by{' '}
+            <a
+              href="https://www.instagram.com/ence.dev/"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: '#2563eb',
+                fontWeight: 600,
+                fontStyle: 'italic',
+                textDecoration: 'none',
+              }}
+            >
+              encedev
+            </a>
+          </div>
         </div>
       </div>
     </div>

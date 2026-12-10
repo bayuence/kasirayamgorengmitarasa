@@ -1,5 +1,5 @@
 import { getLocalDB, type PesananItem, type ItemPesananDetail, type OutboxItem } from './db.js';
-import { sessionSignal } from '../state/sesi.js';
+import { sessionSignal, getNamaKasirAktif } from '../state/sesi.js';
 import { pendingOutboxCountSignal } from '../state/sinkron.js';
 import { outletAktifSignal } from './outlet.js';
 import { prosesOutbox } from './sync.js';
@@ -129,6 +129,7 @@ export async function simpanTransaksiBaru(
     uang_awal_id: uangAwalId,
     shift_id: uangAwalId,
     kasir_id: kasirId,
+    nama_kasir: getNamaKasirAktif(),
     outlet_id: outletAktifSignal.value?.id || null,
   };
 

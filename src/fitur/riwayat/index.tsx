@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'preact/hooks';
-import { getLocalDB, type PesananItem, type ItemPesananDetail } from '../../data/db.js';
+import { getLocalDB, type PesananItem, type ItemPesananDetail, type OutletItem } from '../../data/db.js';
 import { getTanggalLokal, formatNomorAntrean, batalkanPesananLokal } from '../../data/outbox.js';
 import { sinkronkanPesananDariSupabase } from '../../data/riwayat-sync.js';
 import { formatRupiah } from '../../util/rupiah.js';
-import { getProfilOutlet, outletAktifSignal } from '../../data/outlet.js';
+import { getProfilOutlet, outletAktifSignal, muatSemuaOutlet } from '../../data/outlet.js';
 import { cetakStrukBluetooth, printerTerhubungSignal } from '../../util/printer.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
 import { sessionSignal } from '../../state/sesi.js';
@@ -17,6 +17,9 @@ interface PesananDenganItem {
 
 export function LayarRiwayat() {
   const [daftarPesanan, setDaftarPesanan] = useState<PesananDenganItem[]>([]);
+  const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
+  const [outletPilih, setOutletPilih] = useState<string>('semua');
+  const [tanggalPilih, setTanggalPilih] = useState<string>(getTanggalLokal());
   const [cari, setCari] = useState('');
   const [loading, setLoading] = useState(true);
   const [pesananDipilih, setPesananDipilih] = useState<PesananDenganItem | null>(null);
@@ -25,12 +28,11 @@ export function LayarRiwayat() {
   const [errorBatal, setErrorBatal] = useState('');
   const [notifSalin, setNotifSalin] = useState('');
 
-  const muatRiwayatHariIni = async () => {
+  const muatRiwayatHariIni = async (tgl = tanggalPilih) => {
     setLoading(true);
     const db = await getLocalDB();
-    const tanggalHariIni = getTanggalLokal();
 
-    const pesananHariIni = await db.getAllFromIndex('pesanan', 'by-tanggal', tanggalHariIni);
+    const pesananHariIni = await db.getAllFromIndex('pesanan', 'by-tanggal', tgl);
     // Urutkan dari yang terbaru
     pesananHariIni.sort((a, b) => new Date(b.waktu).getTime() - new Date(a.waktu).getTime());
 
@@ -49,14 +51,18 @@ export function LayarRiwayat() {
   };
 
   useEffect(() => {
+    muatSemuaOutlet().then(setDaftarOutlet).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     // Tarik data terbaru dari Supabase cloud terlebih dahulu jika online
     if (typeof navigator !== 'undefined' && navigator.onLine) {
-      sinkronkanPesananDariSupabase(getTanggalLokal()).then(() => {
-        muatRiwayatHariIni();
+      sinkronkanPesananDariSupabase(tanggalPilih).then(() => {
+        muatRiwayatHariIni(tanggalPilih);
       }).catch(() => {});
     }
-    muatRiwayatHariIni();
-  }, []);
+    muatRiwayatHariIni(tanggalPilih);
+  }, [tanggalPilih]);
 
   const handleBatalkan = async (e: Event) => {
     e.preventDefault();
@@ -100,6 +106,7 @@ export function LayarRiwayat() {
   };
 
   const pesananTersaring = daftarPesanan.filter((item) => {
+    if (outletPilih !== 'semua' && item.pesanan.outlet_id !== outletPilih) return false;
     if (!cari.trim()) return true;
     const kataKunci = cari.toLowerCase().trim();
     return (
@@ -112,13 +119,55 @@ export function LayarRiwayat() {
 
   return (
     <div style={{ padding: '16px', maxWidth: '960px', margin: '0 auto', width: '100%', paddingBottom: '80px' }}>
-      <div class="no-print" style={{ marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: '4px' }}>
-          Riwayat Hari Ini
-        </h2>
-        <p style={{ color: 'var(--muted)', fontSize: '0.8125rem' }}>
-          Daftar pesanan toko Mitarasa per {formatTanggalPanjang(new Date())}
-        </p>
+      <div class="no-print" style={{ marginBottom: '16px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+        <div>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.02em', marginBottom: '4px' }}>
+            Riwayat Transaksi
+          </h2>
+          <p style={{ color: 'var(--muted)', fontSize: '0.8125rem' }}>
+            Daftar pesanan toko Mitarasa per {formatTanggalPanjang(new Date(`${tanggalPilih}T00:00:00`))}
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <select
+            value={outletPilih}
+            onChange={(e) => setOutletPilih((e.target as HTMLSelectElement).value)}
+            style={{
+              width: 'auto',
+              padding: '8px 12px',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--line)',
+              background: 'var(--surface)',
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <option value="semua">Semua Toko</option>
+            {daftarOutlet.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nama}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="date"
+            value={tanggalPilih}
+            onChange={(e) => setTanggalPilih((e.target as HTMLInputElement).value)}
+            style={{
+              width: 'auto',
+              padding: '8px 12px',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--line)',
+              background: 'var(--surface)',
+              fontSize: '0.8125rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          />
+        </div>
       </div>
 
       {/* Input Pencarian Nomor Antrean */}
@@ -198,6 +247,11 @@ export function LayarRiwayat() {
                     <div style={{ fontSize: '0.8125rem', color: 'var(--muted)', marginTop: '4px' }}>
                       {item.items.map((i) => `${i.qty}x ${i.nama_produk}`).join(', ')}
                     </div>
+                    {item.pesanan.nama_kasir && (
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
+                        Kasir: <strong>{item.pesanan.nama_kasir}</strong>
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ textAlign: 'right' }}>

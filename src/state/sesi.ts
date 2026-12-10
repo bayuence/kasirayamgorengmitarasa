@@ -38,6 +38,24 @@ function bacaSesiAwal(): UserSession | null {
 // Signal sesi global: Diinisialisasi langsung dengan sesi tersimpan (BUKAN null)
 export const sessionSignal = signal<UserSession | null>(bacaSesiAwal());
 export const isLockedSignal = signal<boolean>(false);
+export const kasirAktifSignal = signal<string>(
+  (typeof localStorage !== 'undefined' ? localStorage.getItem('mitarasa_kasir_aktif') : '') || ''
+);
+
+export function getNamaKasirAktif(): string {
+  return kasirAktifSignal.value || sessionSignal.value?.nama || 'Kasir';
+}
+
+export function setKasirAktif(nama: string): void {
+  kasirAktifSignal.value = nama;
+  if (typeof localStorage !== 'undefined') {
+    if (nama) {
+      localStorage.setItem('mitarasa_kasir_aktif', nama);
+    } else {
+      localStorage.removeItem('mitarasa_kasir_aktif');
+    }
+  }
+}
 
 /**
  * Inisialisasi sesi dari penyimpanan lokal dan sinkronkan dengan IndexedDB

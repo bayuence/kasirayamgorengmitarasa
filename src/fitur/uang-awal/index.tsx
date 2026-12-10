@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'preact/hooks';
-import { getLocalDB, type UangAwalItem, type OutboxItem } from '../../data/db.js';
-import { formatRupiah } from '../../util/rupiah.js';
+import { getLocalDB, type UangAwalItem, type OutboxItem, type OutletItem } from '../../data/db.js';
+import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
+import { muatSemuaOutlet, outletAktifSignal } from '../../data/outlet.js';
 import { sessionSignal } from '../../state/sesi.js';
 import { pendingOutboxCountSignal } from '../../state/sinkron.js';
 import { prosesOutbox } from '../../data/sync.js';
@@ -44,6 +45,8 @@ function formatJamDetik(isoString?: string | null): string {
 export function LayarUangAwal() {
   const [uangAwalAktif, setUangAwalAktif] = useState<UangAwalItem | null>(null);
   const [riwayatUangAwal, setRiwayatUangAwal] = useState<UangAwalItem[]>([]);
+  const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
+  const [outletPilihId, setOutletPilihId] = useState<string>(outletAktifSignal.value?.id || '');
   const [loading, setLoading] = useState(true);
   const [pesanSukses, setPesanSukses] = useState('');
 
@@ -80,6 +83,15 @@ export function LayarUangAwal() {
   const [detailRiwayatBuka, setDetailRiwayatBuka] = useState<string | null>(null);
 
   // Live timer jam:menit:detik
+  useEffect(() => {
+    muatSemuaOutlet().then((list) => {
+      setDaftarOutlet(list);
+      if (!outletPilihId && list.length > 0) {
+        setOutletPilihId(outletAktifSignal.value?.id || list[0].id);
+      }
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
@@ -170,6 +182,15 @@ export function LayarUangAwal() {
 
     setLoading(false);
   };
+
+  useEffect(() => {
+    muatSemuaOutlet().then((list) => {
+      setDaftarOutlet(list);
+      if (!outletPilihId && list.length > 0) {
+        setOutletPilihId(outletAktifSignal.value?.id || list[0].id);
+      }
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     muatDataUangAwal();
@@ -355,19 +376,31 @@ export function LayarUangAwal() {
         {/* ═══════════════════════════════════════════════════════════════ */}
         {!uangAwalAktif ? (
           <div class="space-y-4">
-            {/* Kartu Informasi & Panduan */}
-            <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-4 text-xs text-amber-950 leading-relaxed shadow-2xs">
-              <div class="flex items-start gap-2.5">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b45309" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" class="shrink-0 mt-0.5"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-                <div>
-                  <strong class="font-bold block mb-1">Catatan Modal Uang Kembalian Kasir:</strong>
-                  Uang awal ini adalah modal kas yang diserahkan tim keuangan (biasanya dalam pecahan uang kecil seperti Rp 2.000, Rp 5.000, Rp 10.000, dst.) untuk kembalian pelanggan. Uang ini <strong>bukan omzet</strong> dan akan otomatis dipisahkan dari rekap penjualan bersih toko.
-                </div>
-              </div>
-            </div>
-
             {/* Form Input Uang Modal Awal */}
             <form onSubmit={handleBukaUangAwal} class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+              {/* 0. Pilih Cabang / Toko */}
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                  Cabang / Toko Tujuan:
+                </label>
+                <select
+                  required
+                  value={outletPilihId}
+                  onChange={(e) => setOutletPilihId((e.target as HTMLSelectElement).value)}
+                  class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:outline-hidden focus:border-slate-900 cursor-pointer"
+                >
+                  {daftarOutlet.length === 0 ? (
+                    <option value="">Belum ada cabang terdaftar</option>
+                  ) : (
+                    daftarOutlet.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.nama} ({o.kode})
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
               {/* 1. Pemilihan Tanggal Operasional */}
               <div>
                 <label class="block text-xs font-bold text-slate-800 mb-1.5">
@@ -452,12 +485,11 @@ export function LayarUangAwal() {
                     Rp
                   </span>
                   <input
-                    type="number"
-                    min={0}
-                    step={1000}
+                    type="text"
+                    inputMode="numeric"
                     required
-                    value={kasAwalInput}
-                    onInput={(e) => setKasAwalInput(Number((e.target as HTMLInputElement).value) || 0)}
+                    value={kasAwalInput === 0 ? '0' : formatRibuan(kasAwalInput)}
+                    onInput={(e) => setKasAwalInput(parseRibuan((e.target as HTMLInputElement).value))}
                     class="w-full pl-10 pr-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold text-slate-900 focus:outline-hidden focus:border-slate-900 focus:ring-1 focus:ring-slate-900 tabular-nums"
                   />
                 </div>

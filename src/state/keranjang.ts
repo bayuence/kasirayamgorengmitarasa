@@ -74,5 +74,7 @@ export function bersihkanUndo() {
 export function resetKeranjang() {
   itemKeranjangSignal.value = [];
   catatanPesananSignal.value = '';
+  namaPemesanSignal.value = '';
+  jenisPesananSignal.value = null;
   itemTerakhirDihapusSignal.value = null;
 }

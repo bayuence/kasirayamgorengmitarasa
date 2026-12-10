@@ -3,6 +3,8 @@ import { muatMenuLokal, sinkronkanMenuDariSupabase } from '../../data/menu.js';
 import { muatSemuaOutlet, pilihOutletAktif, outletAktifSignal } from '../../data/outlet.js';
 import type { ProdukItem, TambahanItem, KategoriItem, OutletItem } from '../../data/db.js';
 import { formatRupiah } from '../../util/rupiah.js';
+import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
+import { ModalPilihKasir } from '../../komponen/ModalPilihKasir.js';
 import {
   itemKeranjangSignal,
   totalHargaSignal,
@@ -31,7 +33,9 @@ import {
   IconPrinter,
 } from '../../komponen/Icon.js';
 import {
-  hubungkanPrinterBluetooth,
+  klikTombolPrinter,
+  labelPrinter,
+  gayaPrinter,
   printerTerhubungSignal,
   printerMenghubungkanSignal,
   isFullscreenPosSignal,
@@ -63,6 +67,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
   const [cariTeks, setCariTeks] = useState('');
   const [pesanSukses, setPesanSukses] = useState('');
   const [keranjangTersembunyi, setKeranjangTersembunyi] = useState(false);
+  const [bukaPilihKasir, setBukaPilihKasir] = useState(false);
   const [waktuKasir, setWaktuKasir] = useState<string>(() => {
     const d = new Date();
     return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).replace(/\./g, ':');
@@ -317,27 +322,56 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
         <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => hubungkanPrinterBluetooth()}
+            onClick={() => klikTombolPrinter()}
             disabled={printerMenghubungkanSignal.value}
-            class={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+            title={
               printerTerhubungSignal.value
-                ? 'bg-blue-600 border-blue-600 text-white'
-                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-            }`}
+                ? `Terhubung dengan: ${printerTerhubungSignal.value.nama}`
+                : labelPrinter()
+            }
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '6px 10px',
+              borderRadius: '8px',
+              border: `1px solid ${gayaPrinter().border}`,
+              background: gayaPrinter().bg,
+              color: gayaPrinter().color,
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
           >
             <IconPrinter size={13} color="currentColor" />
-            <span class="hidden sm:inline">
-              {printerMenghubungkanSignal.value
-                ? 'Mencari...'
-                : printerTerhubungSignal.value
-                  ? printerTerhubungSignal.value.nama
-                  : 'Printer'}
-            </span>
+            <span class="hidden sm:inline">{labelPrinter()}</span>
           </button>
 
           <div class="tabular-nums text-[11px] font-bold text-slate-700 bg-slate-50 border border-slate-200 px-2 py-1.5 rounded-lg">
             {waktuKasir}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setBukaPilihKasir(true)}
+            title="Klik untuk ganti kasir bertugas"
+            class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-50 hover:bg-slate-100 border border-slate-200 cursor-pointer"
+          >
+            {sessionSignal.value?.foto ? (
+              <img
+                src={sessionSignal.value.foto}
+                alt={getNamaKasirAktif()}
+                class="w-5 h-5 rounded-full object-cover"
+              />
+            ) : (
+              <div class="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center">
+                {getNamaKasirAktif().slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <span class="text-[11px] font-bold text-slate-800 max-w-[72px] truncate">
+              {getNamaKasirAktif()}
+            </span>
+          </button>
         </div>
         )}
       </div>
@@ -1245,6 +1279,12 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
         </div>
       </aside>
       )}
+
+      {/* ── Pop-Up Pilih Kasir Bertugas (Mode Layar Penuh) ── */}
+      <ModalPilihKasir
+        isOpen={bukaPilihKasir}
+        onClose={() => setBukaPilihKasir(false)}
+      />
 
       {/* ── Pop-Up Modal Pembayaran Fleksibel (Bottom Sheet) ── */}
       <ModalPembayaran
