@@ -50,9 +50,7 @@ export async function prosesOutbox(): Promise<void> {
           if (payloadPesanan.kasir_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payloadPesanan.kasir_id)) {
             delete payloadPesanan.kasir_id;
           }
-          if (payloadPesanan.shift_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payloadPesanan.shift_id)) {
-            delete payloadPesanan.shift_id;
-          }
+          delete payloadPesanan.shift_id;
           if (payloadPesanan.uang_awal_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(payloadPesanan.uang_awal_id)) {
             delete payloadPesanan.uang_awal_id;
           }

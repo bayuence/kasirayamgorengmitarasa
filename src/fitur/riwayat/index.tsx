@@ -446,26 +446,6 @@ export function LayarRiwayat() {
                 Bagikan
               </button>
             </div>
-
-            {/* Tombol Batalkan Pesanan (Hanya jika belum batal) */}
-            {pesananDipilih.pesanan.status === 'selesai' && (
-              <button
-                type="button"
-                onClick={() => setModalBatal(true)}
-                style={{
-                  width: '100%',
-                  color: 'var(--danger)',
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  padding: '12px',
-                  borderRadius: 'var(--radius)',
-                  background: 'var(--danger-soft)',
-                  minHeight: '46px',
-                }}
-              >
-                Batalkan Pesanan
-              </button>
-            )}
           </div>
         </div>
       )}
