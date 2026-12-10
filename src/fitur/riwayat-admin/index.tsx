@@ -652,17 +652,41 @@ export function LayarRiwayatAdmin() {
                       >
                         {formatRupiah(pesanan.total)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          bukaDetail(item);
-                          setModeEdit(true);
-                        }}
-                        class="mt-1 text-[10px] font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200 transition-colors"
-                      >
-                        ✎ Edit Transaksi
-                      </button>
+                      <div class="mt-1 flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            bukaDetail(item);
+                            setModeEdit(true);
+                          }}
+                          class="text-[10px] font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md border border-amber-200 transition-colors cursor-pointer"
+                        >
+                          ✎ Edit Transaksi
+                        </button>
+                        <button
+                          type="button"
+                          title="Hapus Transaksi"
+                          aria-label="Hapus Transaksi"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (confirm(`Hapus permanen transaksi ${item.nomorAntrean} (${formatRupiah(item.pesanan.total)})?`)) {
+                              await hapusPesananPermanen(item.pesanan.id);
+                              notifikasi(`Transaksi ${item.nomorAntrean} berhasil dihapus`);
+                              await muatRiwayat();
+                            }
+                          }}
+                          class="p-1 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-md border border-rose-200 transition-colors cursor-pointer"
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                            <path d="M10 11v6" />
+                            <path d="M14 11v6" />
+                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                          </svg>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
