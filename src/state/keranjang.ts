@@ -6,6 +6,7 @@ export interface ItemKeranjang {
   paket: string;
   harga: number;
   qty: number;
+  catatan?: string;
   tambahan: Array<{ nama: string; harga: number; qty: number }>;
 }
 
@@ -69,6 +70,12 @@ export function batalkanHapusItem() {
 
 export function bersihkanUndo() {
   itemTerakhirDihapusSignal.value = null;
+}
+
+export function setCatatanItem(produkId: string, catatan: string) {
+  itemKeranjangSignal.value = itemKeranjangSignal.value.map((i) =>
+    i.produkId === produkId ? { ...i, catatan } : i
+  );
 }
 
 export function resetKeranjang() {

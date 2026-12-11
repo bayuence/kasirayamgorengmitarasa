@@ -119,7 +119,9 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
     try {
       const payloadItems = items.map((i) => ({
         produkId: i.produkId,
-        namaProduk: `${i.varian} - ${i.paket}`,
+        namaProduk: i.catatan?.trim()
+          ? `${i.paket || i.varian} (${i.catatan.trim()})`
+          : (i.paket || i.varian),
         qty: i.qty,
         hargaSatuan: i.harga,
         tambahan: i.tambahan,

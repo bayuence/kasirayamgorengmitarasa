@@ -13,6 +13,7 @@ import {
   jenisPesananSignal,
   namaPemesanSignal,
   setJenisPesanan,
+  setCatatanItem,
   hapusItem,
   itemTerakhirDihapusSignal,
   batalkanHapusItem,
@@ -1233,26 +1234,35 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
               const produkInfo = produkList.find((p) => p.id === item.produkId);
               const namaTampil = produkInfo?.paket || item.paket || produkInfo?.varian || item.varian || 'Menu';
               return (
-              <div key={item.produkId} class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
-                <div class="min-w-0 flex-1">
-                  <p class="text-xs font-bold text-slate-900 leading-snug">{namaTampil}</p>
-                  <p class="text-[11px] font-semibold text-slate-500 tabular-nums">
-                    {formatRupiah(item.harga)} × {item.qty}
-                  </p>
+              <div key={item.produkId} class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-xs font-bold text-slate-900 leading-snug">{namaTampil}</p>
+                    <p class="text-[11px] font-semibold text-slate-500 tabular-nums">
+                      {formatRupiah(item.harga)} × {item.qty}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-xs font-extrabold text-slate-900 tabular-nums">
+                      {formatRupiah(item.harga * item.qty)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => hapusItem(item.produkId)}
+                      class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                      aria-label="Hapus item"
+                    >
+                      <IconTutup size={12} color="currentColor" />
+                    </button>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs font-extrabold text-slate-900 tabular-nums">
-                    {formatRupiah(item.harga * item.qty)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => hapusItem(item.produkId)}
-                    class="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
-                    aria-label="Hapus item"
-                  >
-                    <IconTutup size={12} color="currentColor" />
-                  </button>
-                </div>
+                <input
+                  type="text"
+                  placeholder="Catatan menu (misal: paha atas, sambal pisah)..."
+                  value={item.catatan || ''}
+                  onInput={(e) => setCatatanItem(item.produkId, (e.target as HTMLInputElement).value)}
+                  class="w-full px-2 py-1 bg-white border border-slate-200 rounded-md text-[10.5px] text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-900"
+                />
               </div>
               );
             })
