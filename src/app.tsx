@@ -5,6 +5,7 @@ import { LayarBayar } from './fitur/bayar/index.js';
 import { LayarRiwayat } from './fitur/riwayat/index.js';
 import { LayarRiwayatAdmin } from './fitur/riwayat-admin/index.js';
 import { LayarPengeluaran } from './fitur/pengeluaran/index.js';
+import { LayarKerugian } from './fitur/kerugian/index.js';
 import { LayarPengeluaranAdmin } from './fitur/pengeluaran-admin/index.js';
 import { LayarUangAwal } from './fitur/uang-awal/index.js';
 import { LayarLaporan } from './fitur/laporan/index.js';
@@ -182,6 +183,7 @@ export function App() {
       case '#/riwayat':      return <LayarRiwayat />;
       case '#/riwayat-admin': return <LayarRiwayatAdmin />;
       case '#/pengeluaran':   return <LayarPengeluaran />;
+      case '#/kerugian':      return <LayarKerugian />;
       case '#/pengeluaran-admin': return <LayarPengeluaranAdmin />;
       case '#/uang-awal':
       case '#/shift':        return <LayarUangAwal />;
@@ -450,6 +452,7 @@ export function App() {
                 { hash: '#/riwayat', label: 'Riwayat Transaksi', ikon: IconRiwayat },
                 { hash: '#/uang-awal', label: 'Uang Awal Toko', ikon: IconUangAwal },
                 { hash: '#/pengeluaran', label: 'Pengeluaran Toko', ikon: IconRiwayat },
+                { hash: '#/kerugian', label: 'Kerugian Produk', ikon: IconRiwayat },
                 { hash: '#/laporan', label: 'Laporan Penjualan', ikon: IconLaporan },
               ].map((item) => {
                 const aktif = baseRoute === item.hash || (item.hash === '#/uang-awal' && baseRoute === '#/shift');

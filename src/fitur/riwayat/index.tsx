@@ -592,13 +592,14 @@ export function LayarRiwayat() {
             <div>Bayar: {formatRupiah(pesananDipilih.pesanan.bayar)}</div>
             <div>Kembalian: {formatRupiah(pesananDipilih.pesanan.kembalian)}</div>
           </div>
-          {(profilStruk.pesanFooter || profilStruk.instagram || profilStruk.wifiInfo) && (
-            <div style={{ borderTop: '1px dashed #000', paddingTop: '4px', marginTop: '4px', textAlign: 'center', fontSize: '10px' }}>
-              {profilStruk.pesanFooter && <div>{profilStruk.pesanFooter}</div>}
-              {profilStruk.instagram && <div>IG: {profilStruk.instagram}</div>}
-              {profilStruk.wifiInfo && <div>Wi-Fi: {profilStruk.wifiInfo}</div>}
+          <div style={{ borderTop: '1px dashed #000', paddingTop: '4px', marginTop: '4px', textAlign: 'center', fontSize: '10px' }}>
+            {profilStruk.pesanFooter && <div>{profilStruk.pesanFooter}</div>}
+            {profilStruk.instagram && <div>IG: {profilStruk.instagram}</div>}
+            {profilStruk.wifiInfo && <div>Wi-Fi: {profilStruk.wifiInfo}</div>}
+            <div dir="rtl" style={{ marginTop: '4px', fontWeight: 700, whiteSpace: 'nowrap', fontSize: '10px' }}>
+              الْحَمْدُ لِلَّهِ جَزَاكُمُ اللَّهُ خَيْرًا
             </div>
-          )}
+          </div>
         </div>
         );
       })()}

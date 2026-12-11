@@ -93,8 +93,11 @@ export function LayarLaporanAdmin() {
   const totalOmzet = pesananSelesai.reduce((s, p) => s + (p.total || 0), 0);
   const totalTunai = pesananSelesai.filter((p) => p.metode === 'tunai').reduce((s, p) => s + (p.total || 0), 0);
   const totalQris = pesananSelesai.filter((p) => p.metode === 'qris').reduce((s, p) => s + (p.total || 0), 0);
-  const totalPengeluaran = pengeluaranList.reduce((s, b) => s + (b.nominal || 0), 0);
-  const saldoBersih = totalOmzet - totalPengeluaran;
+  const pengeluaranMurni = pengeluaranList.filter((b) => b.kategori !== 'Kerugian Produk Sisa');
+  const kerugianList = pengeluaranList.filter((b) => b.kategori === 'Kerugian Produk Sisa');
+  const totalPengeluaran = pengeluaranMurni.reduce((s, b) => s + (b.nominal || 0), 0);
+  const totalKerugian = kerugianList.reduce((s, b) => s + (b.nominal || 0), 0);
+  const saldoBersih = totalOmzet - totalPengeluaran - totalKerugian;
 
   // Analisis Menu Terlaris
   const pesananSelesaiIds = new Set(pesananSelesai.map((p) => p.id));
@@ -283,11 +286,11 @@ export function LayarLaporanAdmin() {
           </div>
         ) : (
           <>
-            {/* ── 4 KARTU METRIK KEUANGAN UTAMA ── */}
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {/* ── 5 KARTU METRIK KEUANGAN UTAMA ── */}
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xs">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Omzet Penjualan</span>
-                <span class="text-xl font-black tracking-tight block mt-1 tabular-nums">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Omzet</span>
+                <span class="text-lg font-black tracking-tight block mt-1 tabular-nums">
                   {formatRupiah(totalOmzet)}
                 </span>
                 <p class="text-[10px] text-slate-400 mt-1">
@@ -297,7 +300,7 @@ export function LayarLaporanAdmin() {
 
               <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">Penerimaan Tunai</span>
-                <span class="text-xl font-black text-emerald-950 block mt-1 tabular-nums">
+                <span class="text-lg font-black text-emerald-950 block mt-1 tabular-nums">
                   {formatRupiah(totalTunai)}
                 </span>
                 <p class="text-[10px] text-emerald-700 mt-1">
@@ -307,21 +310,31 @@ export function LayarLaporanAdmin() {
 
               <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-800 block">Penerimaan QRIS</span>
-                <span class="text-xl font-black text-indigo-950 block mt-1 tabular-nums">
+                <span class="text-lg font-black text-indigo-950 block mt-1 tabular-nums">
                   {formatRupiah(totalQris)}
                 </span>
                 <p class="text-[10px] text-indigo-700 mt-1">
-                  Non-tunai rekening toko
+                  Non-tunai rekening
                 </p>
               </div>
 
               <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-800 block">Total Pengeluaran</span>
-                <span class="text-xl font-black text-rose-950 block mt-1 tabular-nums">
-                  {formatRupiah(totalPengeluaran)}
+                <span class="text-[10px] font-bold uppercase tracking-wider text-rose-800 block">Pengeluaran Toko</span>
+                <span class="text-lg font-black text-rose-950 block mt-1 tabular-nums">
+                  -{formatRupiah(totalPengeluaran)}
                 </span>
                 <p class="text-[10px] text-rose-700 mt-1">
-                  {pengeluaranList.length} pos biaya dicatat
+                  {pengeluaranMurni.length} pos biaya
+                </p>
+              </div>
+
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 col-span-2 sm:col-span-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">Kerugian (HPP Sisa)</span>
+                <span class="text-lg font-black text-amber-950 block mt-1 tabular-nums">
+                  -{formatRupiah(totalKerugian)}
+                </span>
+                <p class="text-[10px] text-amber-700 mt-1">
+                  {kerugianList.length} item tidak laku
                 </p>
               </div>
             </div>
@@ -335,7 +348,7 @@ export function LayarLaporanAdmin() {
                     {formatRupiah(saldoBersih)}
                   </span>
                   <span class="text-xs text-slate-500">
-                    (Omzet {formatRupiah(totalOmzet)} - Biaya {formatRupiah(totalPengeluaran)})
+                    (Omzet {formatRupiah(totalOmzet)} − Biaya {formatRupiah(totalPengeluaran)} − Kerugian {formatRupiah(totalKerugian)})
                   </span>
                 </div>
               </div>

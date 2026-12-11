@@ -729,9 +729,20 @@ export function LayarLaporan() {
 
                 <div class="flex justify-between items-center p-2 rounded-xl bg-rose-50/80 border border-rose-200/80">
                   <span class="font-bold text-rose-900">
-                    Pengeluaran Toko ({pengeluaranAktif.length} catatan)
+                    Pengeluaran Toko ({pengeluaranAktif.filter((p) => p.kategori !== 'Kerugian Produk Sisa').length} catatan)
                   </span>
-                  <strong class="font-black text-rose-950 tabular-nums">-{formatRupiah(aktif.totalPengeluaran)}</strong>
+                  <strong class="font-black text-rose-950 tabular-nums">
+                    -{formatRupiah(pengeluaranAktif.filter((p) => p.kategori !== 'Kerugian Produk Sisa').reduce((s, p) => s + (p.nominal || 0), 0))}
+                  </strong>
+                </div>
+
+                <div class="flex justify-between items-center p-2 rounded-xl bg-amber-50/80 border border-amber-200/80">
+                  <span class="font-bold text-amber-900">
+                    Kerugian Produk Sisa ({pengeluaranAktif.filter((p) => p.kategori === 'Kerugian Produk Sisa').length} item)
+                  </span>
+                  <strong class="font-black text-amber-950 tabular-nums">
+                    -{formatRupiah(pengeluaranAktif.filter((p) => p.kategori === 'Kerugian Produk Sisa').reduce((s, p) => s + (p.nominal || 0), 0))}
+                  </strong>
                 </div>
 
                 <div class="flex justify-between items-center p-3 rounded-xl bg-emerald-50 border border-emerald-300">

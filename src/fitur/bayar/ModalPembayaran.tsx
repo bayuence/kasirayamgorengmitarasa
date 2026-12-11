@@ -326,6 +326,9 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                       {profilStruk.pesanFooter && <p class="font-medium text-slate-800">{profilStruk.pesanFooter}</p>}
                       {profilStruk.instagram && <p>Instagram: {profilStruk.instagram}</p>}
                       {profilStruk.wifiInfo && <p>Wi-Fi: {profilStruk.wifiInfo}</p>}
+                      <p dir="rtl" class="pt-1 font-bold text-slate-900 whitespace-nowrap text-[11px]">
+                        الْحَمْدُ لِلَّهِ جَزَاكُمُ اللَّهُ خَيْرًا
+                      </p>
                     </div>
                   )}
                 </div>

@@ -326,6 +326,13 @@ export function SideMenu({ isOpen, onClose, currentRoute }: SideMenuProps) {
               onClick={() => handlePindah('#/pengeluaran')}
             />
             <MenuRow
+              ikon={<IconRiwayat size={18} />}
+              label="Kerugian Produk"
+              sublabel="Catat produk sisa / tidak laku (HPP)"
+              aktif={baseRoute === '#/kerugian'}
+              onClick={() => handlePindah('#/kerugian')}
+            />
+            <MenuRow
               ikon={<IconLaporan size={18} />}
               label="Laporan Penjualan"
               aktif={baseRoute === '#/laporan'}

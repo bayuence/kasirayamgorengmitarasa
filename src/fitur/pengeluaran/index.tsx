@@ -46,7 +46,8 @@ export function LayarPengeluaran() {
     setLoading(true);
     try {
       const data = await muatPengeluaran(tanggal, outlet?.id || null);
-      setDaftarPengeluaran(data);
+      // Pisahkan pengeluaran murni dari Kerugian Produk Sisa
+      setDaftarPengeluaran(data.filter((d) => d.kategori !== 'Kerugian Produk Sisa'));
     } catch (e) {
       console.error(e);
     } finally {

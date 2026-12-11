@@ -109,6 +109,7 @@ export function formatTeksStruk(
     lines.push(...wrapAndCenter(`WiFi: ${profil.wifiInfo}`));
   }
   lines.push(...wrapAndCenter('Selamat Menikmati Hidangan!'));
+  lines.push('الْحَمْدُ لِلَّهِ جَزَاكُمُ اللَّهُ خَيْرًا');
   lines.push(garisPanjang);
 
   return lines.join('\n');
