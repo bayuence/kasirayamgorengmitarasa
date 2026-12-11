@@ -54,6 +54,19 @@ export function formatTeksStruk(
 
   const labelJenis = pesanan.jenis === 'bawa_pulang' ? 'TAKEAWAY' : 'DINE IN';
   lines.push(`<<CENTER_BIG>>${labelJenis}<<END>>`);
+
+  // Pisahkan "a.n. Nama" dari catatan agar Atas Nama tampil di atas No. Antrean
+  let namaPemesan = '';
+  let catatanSisa = pesanan.catatan || '';
+  if (catatanSisa.startsWith('a.n. ')) {
+    const parts = catatanSisa.split(' • ');
+    namaPemesan = parts[0].replace(/^a\.n\.\s*/i, '').trim();
+    catatanSisa = parts.slice(1).join(' • ').trim();
+  }
+
+  if (namaPemesan) {
+    lines.push(`Atas Nama   : ${namaPemesan}`);
+  }
   lines.push(`No. Antrean : ${nomorAntrean}`);
   if (pesanan.kode_transaksi) lines.push(`ID Transaksi: ${pesanan.kode_transaksi}`);
   lines.push(`Tanggal     : ${tanggalFormat}`);
@@ -81,8 +94,8 @@ export function formatTeksStruk(
   lines.push(`Bayar       : ${formatRupiah(pesanan.bayar)}`);
   lines.push(`Kembalian   : ${formatRupiah(pesanan.kembalian)}`);
 
-  if (pesanan.catatan) {
-    lines.push(`Catatan     : ${pesanan.catatan}`);
+  if (catatanSisa) {
+    lines.push(`Catatan     : ${catatanSisa}`);
   }
 
   lines.push(garisPutus);
