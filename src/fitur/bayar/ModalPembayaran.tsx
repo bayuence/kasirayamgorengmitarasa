@@ -141,6 +141,7 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
       });
 
       setHasilTransaksi(res);
+      resetKeranjang();
     } catch (err: any) {
       alert(`Gagal menyimpan transaksi: ${err.message || 'Terjadi kesalahan sistem'}`);
     } finally {
