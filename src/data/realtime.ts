@@ -65,6 +65,22 @@ export async function mulaiRealtimeSupabase(onUpdate?: () => void) {
           window.dispatchEvent(new CustomEvent('mitarasa:data-updated'));
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pengeluaran' },
+        async () => {
+          onUpdate?.();
+          window.dispatchEvent(new CustomEvent('mitarasa:data-updated'));
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'uang_awal' },
+        async () => {
+          onUpdate?.();
+          window.dispatchEvent(new CustomEvent('mitarasa:data-updated'));
+        }
+      )
       .subscribe();
   } catch (err) {
     console.warn('Realtime Supabase belum aktif:', err);

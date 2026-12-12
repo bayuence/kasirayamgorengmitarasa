@@ -62,6 +62,12 @@ export function LayarRiwayat() {
       }).catch(() => {});
     }
     muatRiwayatHariIni(tanggalPilih);
+
+    const handleRealtime = () => {
+      muatRiwayatHariIni(tanggalPilih);
+    };
+    window.addEventListener('mitarasa:data-updated', handleRealtime);
+    return () => window.removeEventListener('mitarasa:data-updated', handleRealtime);
   }, [tanggalPilih]);
 
   const handleBatalkan = async (e: Event) => {
