@@ -76,16 +76,23 @@ export function formatTeksStruk(
   for (const it of items) {
     const totalTambahan = it.tambahan.reduce((sum, t) => sum + t.harga * t.qty, 0);
     const subtotal = (it.harga_satuan + totalTambahan) * it.qty;
-
     const namaMenu = it.nama_produk.includes(' - ')
       ? it.nama_produk.split(' - ').slice(1).join(' - ')
       : it.nama_produk;
 
-    lines.push(`${it.qty}x ${namaMenu}`);
-    for (const t of it.tambahan) {
-      lines.push(`   + ${t.nama} (${formatRupiah(t.harga)})`);
+    const kiri = `${it.qty}x ${namaMenu}`;
+    const kanan = formatRupiah(subtotal).replace(/\u00A0/g, ' ');
+    if (kiri.length + 1 + kanan.length <= 32) {
+      const spasi = ' '.repeat(32 - kiri.length - kanan.length);
+      lines.push(`${kiri}${spasi}${kanan}`);
+    } else {
+      lines.push(kiri);
+      lines.push(' '.repeat(Math.max(0, 32 - kanan.length)) + kanan);
     }
-    lines.push(`   Subtotal: ${formatRupiah(subtotal)}`);
+
+    for (const t of it.tambahan) {
+      lines.push(` +${t.nama} (${formatRupiah(t.harga)})`);
+    }
   }
 
   lines.push(garisPutus);
@@ -108,8 +115,7 @@ export function formatTeksStruk(
   if (profil.wifiInfo) {
     lines.push(...wrapAndCenter(`WiFi: ${profil.wifiInfo}`));
   }
-  lines.push(...wrapAndCenter('Selamat Menikmati Hidangan!'));
-  lines.push('الْحَمْدُ لِلَّهِ جَزَاكُمُ اللَّهُ خَيْرًا');
+  lines.push('<<ARABIC>>الْحَمْدُ لِلَّهِ جَزَاكُمُ اللَّهُ خَيْرًا<<END>>');
   lines.push(garisPanjang);
 
   return lines.join('\n');

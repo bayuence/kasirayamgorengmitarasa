@@ -355,7 +355,7 @@ export async function cetakStrukBluetooth(teksStruk: string): Promise<boolean> {
     const cleanText = teksStruk.replace(/\u00A0/g, ' ');
 
     const chunksToSend: Uint8Array[] = [new Uint8Array([0x1b, 0x40])]; // ESC @ Init
-    const parts = cleanText.split(/(<<CENTER_BIG>>[\s\S]*?<<END>>)/g);
+    const parts = cleanText.split(/(<<CENTER_BIG>>[\s\S]*?<<END>>|<<ARABIC>>[\s\S]*?<<END>>)/g);
 
     for (const part of parts) {
       if (part.startsWith('<<CENTER_BIG>>') && part.endsWith('<<END>>')) {
@@ -367,12 +367,18 @@ export async function cetakStrukBluetooth(teksStruk: string): Promise<boolean> {
         chunksToSend.push(new Uint8Array([0x1d, 0x21, 0x00])); // Normal size
         chunksToSend.push(new Uint8Array([0x1b, 0x45, 0x00])); // Bold OFF
         chunksToSend.push(new Uint8Array([0x1b, 0x61, 0x00])); // Left align
+      } else if (part.startsWith('<<ARABIC>>') && part.endsWith('<<END>>')) {
+        const inner = part.slice(10, -7).trim();
+        const raster = renderArabicToEscPosRaster(inner);
+        if (raster) {
+          chunksToSend.push(raster);
+        }
       } else if (part) {
         chunksToSend.push(encoder.encode(part));
       }
     }
 
-    chunksToSend.push(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a])); // 4x LF
+    chunksToSend.push(new Uint8Array([0x0a, 0x0a])); // 2x LF (hemat kertas)
 
     const totalLen = chunksToSend.reduce((s, a) => s + a.length, 0);
     const fullPayload = new Uint8Array(totalLen);
@@ -399,4 +405,57 @@ export async function cetakStrukBluetooth(teksStruk: string): Promise<boolean> {
     alert(`Gagal mengirim data ke printer Bluetooth: ${err?.message || 'Coba sambungkan ulang printer'}`);
     return false;
   }
+}
+
+/**
+ * Render teks Arab ke gambar raster monokrom ESC/POS (GS v 0) agar tercetak sempurna di printer thermal 58mm
+ */
+function renderArabicToEscPosRaster(text: string): Uint8Array | null {
+  if (typeof document === 'undefined') return null;
+  const width = 384; // Lebar standar kertas thermal 58mm (48 bytes * 8)
+  const height = 30;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#000000';
+  ctx.font = 'bold 22px "Segoe UI", Tahoma, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText(text, width / 2, height / 2);
+
+  const imgData = ctx.getImageData(0, 0, width, height).data;
+  const widthBytes = width / 8; // 48
+  const header = new Uint8Array([
+    0x1d, 0x76, 0x30, 0x00, // GS v 0 m=0
+    widthBytes & 0xff, (widthBytes >> 8) & 0xff,
+    height & 0xff, (height >> 8) & 0xff,
+  ]);
+  const body = new Uint8Array(widthBytes * height);
+
+  for (let y = 0; y < height; y++) {
+    for (let xByte = 0; xByte < widthBytes; xByte++) {
+      let byteVal = 0;
+      for (let bit = 0; bit < 8; bit++) {
+        const x = xByte * 8 + bit;
+        const idx = (y * width + x) * 4;
+        const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+        if (lum < 160) {
+          byteVal |= (1 << (7 - bit));
+        }
+      }
+      body[y * widthBytes + xByte] = byteVal;
+    }
+  }
+
+  const res = new Uint8Array(header.length + body.length + 1);
+  res.set(header, 0);
+  res.set(body, header.length);
+  res[res.length - 1] = 0x0a; // LF
+  return res;
 }
