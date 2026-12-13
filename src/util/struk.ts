@@ -107,7 +107,8 @@ export function formatTeksStruk(
 
   lines.push(garisPutus);
   if (profil.pesanFooter) {
-    lines.push(...wrapAndCenter(profil.pesanFooter));
+    const footerClean = profil.pesanFooter.replace(/Terima kasih atas kunjungan Anda!/gi, 'Terima kasih atas kunjungannya!');
+    lines.push(...wrapAndCenter(footerClean));
   }
   if (profil.instagram) {
     lines.push(...wrapAndCenter(`IG: ${profil.instagram}`));
