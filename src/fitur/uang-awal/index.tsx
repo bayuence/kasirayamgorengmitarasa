@@ -61,6 +61,7 @@ export function LayarUangAwal() {
   const [jamRealtime, setJamRealtime] = useState<string>('');
   const [kasAwalInput, setKasAwalInput] = useState<number>(200000);
   const [sumberDana, setSumberDana] = useState<string>('Tim Keuangan');
+  const [petugasPenerima, setPetugasPenerima] = useState<string>(sessionSignal.value?.nama || '');
   const [catatanAwal, setCatatanAwal] = useState<string>('');
   const [modeKalkulator, setModeKalkulator] = useState<boolean>(false);
   const [lembarPecahan, setLembarPecahan] = useState<Record<string, number>>({
@@ -438,30 +439,33 @@ export function LayarUangAwal() {
                 </div>
               </div>
 
-              {/* 3. Sumber Dana & Kasir Penerima */}
+              {/* 3. Sumber Dana & Kasir Penerima (Input Teks Fleksibel) */}
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">
                     Sumber / Diserahkan Oleh:
                   </label>
-                  <select
+                  <input
+                    type="text"
+                    required
+                    placeholder="Contoh: Tim Keuangan / Owner"
                     value={sumberDana}
-                    onChange={(e) => setSumberDana((e.target as HTMLSelectElement).value)}
-                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-hidden"
-                  >
-                    <option value="Tim Keuangan">Tim Keuangan</option>
-                    <option value="Owner / Manajemen">Owner / Manajemen</option>
-                    <option value="Sisa Laci Kemarin">Sisa Laci Kemarin</option>
-                    <option value="Kasir Sebelumnya">Kasir Sebelumnya</option>
-                  </select>
+                    onInput={(e) => setSumberDana((e.target as HTMLInputElement).value)}
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-hidden"
+                  />
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold text-slate-700 mb-1">
                     Petugas Kasir Penerima:
                   </label>
-                  <div class="px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 truncate">
-                    {sessionSignal.value?.nama || 'Kasir Bertugas'}
-                  </div>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nama petugas penerima"
+                    value={petugasPenerima}
+                    onInput={(e) => setPetugasPenerima((e.target as HTMLInputElement).value)}
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-hidden"
+                  />
                 </div>
               </div>
 
