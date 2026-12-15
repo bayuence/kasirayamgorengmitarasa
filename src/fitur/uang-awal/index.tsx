@@ -173,12 +173,12 @@ export function LayarUangAwal() {
       setKasAkhirInput(aktif.kas_awal + tunai);
     }
 
-    // 3. Muat seluruh riwayat uang awal yang sudah ditutup
+    // 3. Muat seluruh riwayat uang awal
     const semuaShift = await db.getAll('uang_awal');
-    const closed = semuaShift
-      .filter((s) => Boolean(s.tutup_pada))
-      .sort((a, b) => new Date(b.buka_pada).getTime() - new Date(a.buka_pada).getTime());
-    setRiwayatUangAwal(closed);
+    const semuaUrut = [...semuaShift].sort(
+      (a, b) => new Date(b.buka_pada).getTime() - new Date(a.buka_pada).getTime()
+    );
+    setRiwayatUangAwal(semuaUrut);
 
     setLoading(false);
   };
@@ -374,7 +374,7 @@ export function LayarUangAwal() {
         {/* ═══════════════════════════════════════════════════════════════ */}
         {/* KONDISI 1: BELUM ADA SESI UANG AWAL AKTIF (FORM INPUT AWAL)     */}
         {/* ═══════════════════════════════════════════════════════════════ */}
-        {!uangAwalAktif ? (
+        {true ? (
           <div class="space-y-4">
             {/* Form Input Uang Modal Awal */}
             <form onSubmit={handleBukaUangAwal} class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
