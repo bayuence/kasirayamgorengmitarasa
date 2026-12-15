@@ -60,8 +60,8 @@ export function LayarUangAwal() {
   });
   const [jamRealtime, setJamRealtime] = useState<string>('');
   const [kasAwalInput, setKasAwalInput] = useState<number>(200000);
-  const [sumberDana, setSumberDana] = useState<string>('Tim Keuangan');
-  const [petugasPenerima, setPetugasPenerima] = useState<string>(sessionSignal.value?.nama || '');
+  const [sumberDana, setSumberDana] = useState<string>('');
+  const [petugasPenerima, setPetugasPenerima] = useState<string>('');
   const [catatanAwal, setCatatanAwal] = useState<string>('');
   const [modeKalkulator, setModeKalkulator] = useState<boolean>(false);
   const [lembarPecahan, setLembarPecahan] = useState<Record<string, number>>({
@@ -595,7 +595,7 @@ export function LayarUangAwal() {
                 class="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-extrabold tracking-wide transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <IconCheck size={16} color="#22c55e" />
-                <span>Simpan Uang Awal & Buka Operasional Kasir</span>
+                <span>Simpan Uang Awal Toko</span>
               </button>
             </form>
           </div>
