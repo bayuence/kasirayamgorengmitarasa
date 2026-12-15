@@ -8,7 +8,8 @@ import {
 } from '../../data/db.js';
 import { getTanggalLokal, formatNomorAntrean } from '../../data/outbox.js';
 import { formatRupiah } from '../../util/rupiah.js';
-import { outletAktifSignal } from '../../data/outlet.js';
+import { outletAktifSignal, muatSemuaOutlet } from '../../data/outlet.js';
+import type { OutletItem } from '../../data/db.js';
 import { muatPengeluaran } from '../../data/pengeluaran.js';
 import {
   formatTanggalPanjang,
@@ -445,9 +446,17 @@ export function LayarLaporan() {
   const [loading, setLoading] = useState(true);
   const [tabAktif, setTabAktif] = useState<TabAktif>('ringkasan');
   const [detailPesanan, setDetailPesanan] = useState<{ pesanan: PesananItem; items: ItemPesananDetail[]; laba: number; hpp: number } | null>(null);
+  const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
+  const [outletPilih, setOutletPilih] = useState<string>('semua');
 
-  const outletId = outletAktifSignal.value?.id;
-  const namaOutlet = outletAktifSignal.value?.nama || 'Semua Cabang';
+  useEffect(() => {
+    muatSemuaOutlet().then(setDaftarOutlet).catch(() => {});
+  }, []);
+
+  const outletId = outletPilih === 'semua' ? 'semua' : outletPilih;
+  const namaOutlet = outletPilih === 'semua'
+    ? 'Semua Cabang Toko'
+    : (daftarOutlet.find((o) => o.id === outletPilih)?.nama || outletAktifSignal.value?.nama || 'Cabang');
 
   const getDariSampai = (): { dari: string; sampai: string } => {
     if (modeView === 'harian') return { dari: tanggal, sampai: tanggal };
@@ -548,6 +557,22 @@ export function LayarLaporan() {
                 Hari Ini
               </button>
             )}
+          </div>
+
+          {/* Filter Toko */}
+          <div class="mb-2.5">
+            <select
+              value={outletPilih}
+              onChange={(e) => setOutletPilih((e.target as HTMLSelectElement).value)}
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-slate-900 cursor-pointer"
+            >
+              <option value="semua">Semua Toko</option>
+              {daftarOutlet.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nama} ({o.kode})
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Mode Selector */}
