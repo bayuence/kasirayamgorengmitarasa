@@ -230,7 +230,7 @@ export function LayarUangAwal() {
     const dataBaru: UangAwalItem = {
       id: shiftId,
       kasir_id: kasirId,
-      kasir_nama: kasirNama,
+      kasir_nama: petugasPenerima.trim(),
       tanggal: tanggalOperasional,
       buka_pada: waktuISO,
       tutup_pada: null,

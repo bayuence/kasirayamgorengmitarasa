@@ -23,6 +23,7 @@ export function LayarPengeluaran() {
   const [bukaForm, setBukaForm] = useState(false);
   const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
   const [outletPilihId, setOutletPilihId] = useState<string>(outletAktifSignal.value?.id || '');
+  const [namaPetugas, setNamaPetugas] = useState('');
   const [keterangan, setKeterangan] = useState('');
   const [nominal, setNominal] = useState<number>(0);
   const [metode, setMetode] = useState<'tunai' | 'transfer'>('tunai');
@@ -62,6 +63,10 @@ export function LayarPengeluaran() {
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
+    if (!namaPetugas.trim()) {
+      alert('Nama petugas wajib diisi');
+      return;
+    }
     if (nominal <= 0) {
       alert('Nominal pengeluaran harus lebih besar dari 0');
       return;
@@ -81,10 +86,12 @@ export function LayarPengeluaran() {
         metode,
         outlet_id: targetOutlet?.id || null,
         outlet_nama: targetOutlet?.nama || 'Cabang Utama',
+        kasir_nama: namaPetugas.trim(),
       });
 
       notifikasi(`Pengeluaran ${formatRupiah(nominal)} berhasil dicatat!`);
       setBukaForm(false);
+      setNamaPetugas('');
       setKeterangan('');
       setNominal(0);
       await muat();
@@ -304,6 +311,20 @@ export function LayarPengeluaran() {
                     ))
                   )}
                 </select>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">
+                  Nama Petugas (Wajib):
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Contoh: Budi / Siti"
+                  value={namaPetugas}
+                  onInput={(e) => setNamaPetugas((e.target as HTMLInputElement).value)}
+                  class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-hidden"
+                />
               </div>
 
               <div>

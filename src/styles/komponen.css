@@ -412,15 +412,30 @@
     visibility: visible !important;
   }
 
+  body:has(.laporan-print-area) *:not(.laporan-print-area):not(.laporan-print-area *):not(:has(.laporan-print-area)) {
+    display: none !important;
+  }
+
+  body:has(.laporan-print-area) #app,
+  body:has(.laporan-print-area) main,
+  body:has(.laporan-print-area) main > div {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   .laporan-print-area {
-    position: absolute !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: 0 !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
     display: block !important;
     background: #fff !important;
     color: #000 !important;
-    padding: 12px !important;
+    padding: 10mm 12mm !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
   }
 
   .struk-print-area {

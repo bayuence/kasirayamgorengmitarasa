@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'preact/hooks';
-import { getLocalDB, type PesananItem, type ItemPesananDetail, type OutletItem, type PengeluaranItem } from '../../data/db.js';
+import { getLocalDB, type PesananItem, type ItemPesananDetail, type OutletItem, type PengeluaranItem, type UangAwalItem } from '../../data/db.js';
 import { muatSemuaOutlet } from '../../data/outlet.js';
 import { muatPengeluaran } from '../../data/pengeluaran.js';
 import { sinkronkanPesananDariSupabase } from '../../data/riwayat-sync.js';
 import { getTanggalLokal } from '../../data/outbox.js';
 import { formatRupiah } from '../../util/rupiah.js';
 import { formatTanggalPanjang, formatWaktu } from '../../util/tanggal.js';
+import { LaporanPdfPrint } from './LaporanPdfPrint.js';
 import {
   IconLaporan,
   IconToko,
@@ -23,11 +24,12 @@ export function LayarLaporanAdmin() {
   // Rentang Tanggal
   const [tanggalMulai, setTanggalMulai] = useState<string>(getTanggalLokal());
   const [tanggalSampai, setTanggalSampai] = useState<string>(getTanggalLokal());
-  const [tabAktif, setTabAktif] = useState<'ringkasan' | 'transaksi' | 'pengeluaran' | 'produk' | 'outlet'>('ringkasan');
+  const [tabAktif, setTabAktif] = useState<'ringkasan' | 'transaksi' | 'pengeluaran' | 'uang_awal' | 'produk' | 'outlet'>('ringkasan');
 
   const [pesananList, setPesananList] = useState<PesananItem[]>([]);
   const [itemPesananList, setItemPesananList] = useState<ItemPesananDetail[]>([]);
   const [pengeluaranList, setPengeluaranList] = useState<PengeluaranItem[]>([]);
+  const [uangAwalList, setUangAwalList] = useState<UangAwalItem[]>([]);
   const [hppMap, setHppMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [cariTeks, setCariTeks] = useState('');
@@ -49,6 +51,7 @@ export function LayarLaporanAdmin() {
       const allPesanan = await db.getAll('pesanan');
       const allItems = await db.getAll('item_pesanan');
       const allProduk = await db.getAll('produk');
+      const allUangAwal = await db.getAll('uang_awal');
       const allPengeluaran = await muatPengeluaran();
 
       const mapHpp: Record<string, number> = {};
@@ -66,18 +69,26 @@ export function LayarLaporanAdmin() {
         return b.tanggal >= tanggalMulai && b.tanggal <= tanggalSampai;
       });
 
+      let filteredUangAwal = allUangAwal.filter((u) => {
+        const tgl = u.tanggal || (u.buka_pada ? u.buka_pada.slice(0, 10) : '');
+        return tgl >= tanggalMulai && tgl <= tanggalSampai;
+      });
+
       // Filter berdasarkan Toko / Cabang
       if (outletPilih !== 'semua') {
         filteredPesanan = filteredPesanan.filter((p) => p.outlet_id === outletPilih);
         filteredPengeluaran = filteredPengeluaran.filter((b) => b.outlet_id === outletPilih);
+        filteredUangAwal = filteredUangAwal.filter((u) => !u.outlet_id || u.outlet_id === outletPilih);
       }
 
       filteredPesanan.sort((a, b) => new Date(b.waktu).getTime() - new Date(a.waktu).getTime());
       filteredPengeluaran.sort((a, b) => new Date(b.waktu).getTime() - new Date(a.waktu).getTime());
+      filteredUangAwal.sort((a, b) => new Date(b.buka_pada).getTime() - new Date(a.buka_pada).getTime());
 
       setPesananList(filteredPesanan);
       setItemPesananList(allItems);
       setPengeluaranList(filteredPengeluaran);
+      setUangAwalList(filteredUangAwal);
     } catch (err) {
       console.warn('Gagal muat data laporan admin:', err);
     } finally {
@@ -104,7 +115,11 @@ export function LayarLaporanAdmin() {
   const pengeluaranMurni = pengeluaranList.filter((b) => b.kategori !== 'Kerugian Produk Sisa');
   const kerugianList = pengeluaranList.filter((b) => b.kategori === 'Kerugian Produk Sisa');
   const totalPengeluaran = pengeluaranMurni.reduce((s, b) => s + (b.nominal || 0), 0);
+  const totalPengeluaranTunai = pengeluaranMurni.filter((b) => b.metode === 'tunai').reduce((s, b) => s + (b.nominal || 0), 0);
+  const totalPengeluaranTransfer = pengeluaranMurni.filter((b) => b.metode === 'transfer').reduce((s, b) => s + (b.nominal || 0), 0);
   const totalKerugian = kerugianList.reduce((s, b) => s + (b.nominal || 0), 0);
+  const totalUangAwal = uangAwalList.reduce((s, u) => s + (u.kas_awal || 0), 0);
+  const uangFisikLaci = Math.max(0, totalUangAwal + totalTunai - totalPengeluaranTunai);
 
   // Hitung Total HPP dari item terjual pada pesanan selesai
   const pesananSelesaiIds = new Set(pesananSelesai.map((p) => p.id));
@@ -117,22 +132,26 @@ export function LayarLaporanAdmin() {
   }
   const keuntunganBersih = totalOmzet - totalHppTerjual - totalPengeluaran - totalKerugian;
 
-  // Analisis Menu Terlaris
-  const itemTerjualMap: Record<string, { nama: string; qty: number; totalRupiah: number }> = {};
+  // Analisis Menu Terlaris (lengkap dengan HPP & Keuntungan per menu)
+  const itemTerjualMap: Record<string, { nama: string; qty: number; totalRupiah: number; totalHpp: number }> = {};
 
   for (const it of itemPesananList) {
     if (pesananSelesaiIds.has(it.pesanan_id)) {
       const rawNama = it.nama_produk || 'Unknown';
       const namaMenu = rawNama.includes(' - ') ? rawNama.split(' - ').slice(1).join(' - ') : rawNama;
+      const unitHpp = hppMap[it.produk_id] || 0;
       if (!itemTerjualMap[namaMenu]) {
-        itemTerjualMap[namaMenu] = { nama: namaMenu, qty: 0, totalRupiah: 0 };
+        itemTerjualMap[namaMenu] = { nama: namaMenu, qty: 0, totalRupiah: 0, totalHpp: 0 };
       }
       itemTerjualMap[namaMenu].qty += it.qty;
       itemTerjualMap[namaMenu].totalRupiah += it.qty * it.harga_satuan;
+      itemTerjualMap[namaMenu].totalHpp += it.qty * unitHpp;
     }
   }
 
-  const topProduk = Object.values(itemTerjualMap).sort((a, b) => b.qty - a.qty);
+  const topProduk = Object.values(itemTerjualMap)
+    .map((p) => ({ ...p, keuntungan: p.totalRupiah - p.totalHpp }))
+    .sort((a, b) => b.totalRupiah - a.totalRupiah || b.qty - a.qty);
 
   // Analisis Per-Toko / Cabang
   const outletMap: Record<string, { nama: string; kode?: string; omzet: number; tunai: number; qris: number; biaya: number; trx: number }> = {};
@@ -275,6 +294,7 @@ export function LayarLaporanAdmin() {
               { id: 'outlet', label: `Performa Cabang (${daftarOutlet.length})` },
               { id: 'transaksi', label: `Daftar Penjualan (${pesananSelesai.length})` },
               { id: 'pengeluaran', label: `Biaya & Pengeluaran (${pengeluaranList.length})` },
+              { id: 'uang_awal', label: `Uang Awal Toko (${uangAwalList.length})` },
               { id: 'produk', label: `Menu Terlaris (${topProduk.length})` },
             ].map((t) => (
               <button
@@ -296,6 +316,31 @@ export function LayarLaporanAdmin() {
 
       {/* ── KONTEN LAPORAN DETAIL ── */}
       <div class="max-w-5xl mx-auto px-4 py-4 space-y-4 laporan-print-area">
+        <LaporanPdfPrint
+          outletPilih={outletPilih}
+          daftarOutlet={daftarOutlet}
+          tanggalMulai={tanggalMulai}
+          tanggalSampai={tanggalSampai}
+          jumlahTransaksi={pesananSelesai.length}
+          totalOmzet={totalOmzet}
+          totalTunai={totalTunai}
+          totalQris={totalQris}
+          totalHppTerjual={totalHppTerjual}
+          totalPengeluaran={totalPengeluaran}
+          totalPengeluaranTunai={totalPengeluaranTunai}
+          totalPengeluaranTransfer={totalPengeluaranTransfer}
+          totalKerugian={totalKerugian}
+          keuntunganBersih={keuntunganBersih}
+          totalUangAwal={totalUangAwal}
+          uangFisikLaci={uangFisikLaci}
+          topProduk={topProduk}
+          pengeluaranList={pengeluaranList}
+          pengeluaranMurniCount={pengeluaranMurni.length}
+          kerugianCount={kerugianList.length}
+          uangAwalList={uangAwalList}
+        />
+
+        <div class="print:hidden space-y-4">
         {loading ? (
           <div class="py-20 text-center text-slate-400 text-xs">
             <div class="w-6 h-6 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin mx-auto mb-2" />
@@ -437,6 +482,76 @@ export function LayarLaporanAdmin() {
                             <span class="font-black text-slate-900 block">{p.qty} Porsi</span>
                             <span class="text-[10px] text-slate-500">{formatRupiah(p.totalRupiah)}</span>
                           </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Ringkasan & Detail Uang Awal Toko */}
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                      Uang Awal Toko ({uangAwalList.length}x Input)
+                    </h3>
+                    <strong class="text-xs font-black text-emerald-700">
+                      {formatRupiah(uangAwalList.reduce((acc, u) => acc + (u.kas_awal || 0), 0))}
+                    </strong>
+                  </div>
+                  {uangAwalList.length === 0 ? (
+                    <p class="text-xs text-slate-400 py-4 text-center">Belum ada input uang awal toko pada periode ini</p>
+                  ) : (
+                    <div class="space-y-2 text-xs max-h-60 overflow-y-auto pr-1">
+                      {uangAwalList.map((u) => (
+                        <div key={u.id} class="flex items-start justify-between py-2 border-b border-slate-50 last:border-0 gap-2">
+                          <div class="space-y-0.5">
+                            <p class="text-[11px] text-slate-700">
+                              <span class="text-slate-500">Sumber / Diserahkan Oleh:</span>{' '}
+                              <strong class="font-bold text-slate-900">{u.sumber_dana || '-'}</strong>
+                            </p>
+                            <p class="text-[11px] text-slate-700">
+                              <span class="text-slate-500">Penerima Uang:</span>{' '}
+                              <strong class="font-bold text-slate-900">{u.kasir_nama || u.nama_kasir || '-'}</strong>
+                            </p>
+                            <p class="text-[10px] text-slate-500">
+                              Tanggal: {u.tanggal ? u.tanggal.split('-').reverse().join('-') : '-'} {u.buka_pada ? `• ${formatWaktu(u.buka_pada)} WIB` : ''}
+                              {u.catatan ? ` • Catatan: ${u.catatan}` : ''}
+                            </p>
+                          </div>
+                          <strong class="font-black text-emerald-700 whitespace-nowrap tabular-nums">
+                            {formatRupiah(u.kas_awal || 0)}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Ringkasan & Detail Pengeluaran Toko */}
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                      Detail Pengeluaran Toko ({pengeluaranList.length} Item)
+                    </h3>
+                    <strong class="text-xs font-black text-rose-600">
+                      -{formatRupiah(totalPengeluaran)}
+                    </strong>
+                  </div>
+                  {pengeluaranList.length === 0 ? (
+                    <p class="text-xs text-slate-400 py-4 text-center">Tidak ada pengeluaran toko pada periode ini</p>
+                  ) : (
+                    <div class="space-y-2 text-xs max-h-60 overflow-y-auto pr-1">
+                      {pengeluaranList.map((b) => (
+                        <div key={b.id} class="flex items-start justify-between py-1.5 border-b border-slate-50 last:border-0 gap-2">
+                          <div>
+                            <p class="font-bold text-slate-800">{b.keterangan || b.kategori || 'Pengeluaran'}</p>
+                            <p class="text-[10px] text-slate-500">
+                              {b.tanggal ? b.tanggal.split('-').reverse().join('-') : '-'} {b.waktu ? `• ${formatWaktu(b.waktu)} WIB` : ''} • {b.kategori || 'Operasional'} • Petugas: {b.kasir_nama || '-'}
+                            </p>
+                          </div>
+                          <strong class="font-black text-rose-600 whitespace-nowrap tabular-nums">
+                            -{formatRupiah(b.nominal)}
+                          </strong>
                         </div>
                       ))}
                     </div>
@@ -631,19 +746,64 @@ export function LayarLaporanAdmin() {
                           <th class="p-2.5">Tanggal</th>
                           <th class="p-2.5">Kategori</th>
                           <th class="p-2.5">Keterangan</th>
-                          <th class="p-2.5">Petugas / Kasir</th>
+                          <th class="p-2.5">Petugas</th>
                           <th class="p-2.5 text-right">Nominal</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100">
                         {pengeluaranList.map((b) => (
                           <tr key={b.id} class="hover:bg-slate-50/60 transition-colors">
-                            <td class="p-2.5 text-slate-500 whitespace-nowrap">{b.tanggal}</td>
+                            <td class="p-2.5 text-slate-500 whitespace-nowrap">{b.tanggal ? b.tanggal.split('-').reverse().join('-') : '-'} {b.waktu ? formatWaktu(b.waktu) : ''}</td>
                             <td class="p-2.5 font-bold text-slate-800">{b.kategori}</td>
                             <td class="p-2.5 text-slate-600">{b.keterangan || '-'}</td>
                             <td class="p-2.5 text-slate-500">{b.kasir_nama || '-'}</td>
                             <td class="p-2.5 text-right font-black text-rose-600 tabular-nums">
                               -{formatRupiah(b.nominal)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── TAB 4B: UANG AWAL TOKO ── */}
+            {tabAktif === 'uang_awal' && (
+              <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs space-y-3 p-4">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                    Rincian Uang Awal Toko ({uangAwalList.length}x Input)
+                  </h3>
+                  <strong class="text-xs font-black text-emerald-700">
+                    Total: {formatRupiah(uangAwalList.reduce((acc, u) => acc + (u.kas_awal || 0), 0))}
+                  </strong>
+                </div>
+
+                {uangAwalList.length === 0 ? (
+                  <p class="text-xs text-slate-400 py-10 text-center">Belum ada data uang awal toko pada periode ini</p>
+                ) : (
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+                          <th class="p-2.5">Tanggal</th>
+                          <th class="p-2.5">Sumber / Diserahkan Oleh</th>
+                          <th class="p-2.5">Penerima Uang</th>
+                          <th class="p-2.5">Catatan</th>
+                          <th class="p-2.5 text-right">Nominal</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        {uangAwalList.map((u) => (
+                          <tr key={u.id} class="hover:bg-slate-50/60 transition-colors">
+                            <td class="p-2.5 text-slate-500 whitespace-nowrap">{u.tanggal ? u.tanggal.split('-').reverse().join('-') : '-'} {u.buka_pada ? formatWaktu(u.buka_pada) : ''}</td>
+                            <td class="p-2.5 font-bold text-slate-800">{u.sumber_dana || '-'}</td>
+                            <td class="p-2.5 text-slate-600">{u.kasir_nama || u.nama_kasir || '-'}</td>
+                            <td class="p-2.5 text-slate-500">{u.catatan || '-'}</td>
+                            <td class="p-2.5 text-right font-black text-emerald-700 tabular-nums">
+                              {formatRupiah(u.kas_awal || 0)}
                             </td>
                           </tr>
                         ))}
@@ -693,6 +853,7 @@ export function LayarLaporanAdmin() {
             )}
           </>
         )}
+        </div>
       </div>
     </div>
   );

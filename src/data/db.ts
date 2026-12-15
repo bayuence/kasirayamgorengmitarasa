@@ -115,6 +115,7 @@ export interface PengeluaranItem {
 
 export interface UangAwalItem {
   id: string;
+  outlet_id?: string | null;
   kasir_id: string;
   nama_kasir?: string;
   kasir_nama?: string;
