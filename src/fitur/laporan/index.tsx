@@ -453,7 +453,7 @@ export function LayarLaporan() {
     muatSemuaOutlet().then(setDaftarOutlet).catch(() => {});
   }, []);
 
-  const outletId = outletPilih === 'semua' ? 'semua' : outletPilih;
+  const outletId = outletPilih === 'semua' ? null : outletPilih;
   const namaOutlet = outletPilih === 'semua'
     ? 'Semua Cabang Toko'
     : (daftarOutlet.find((o) => o.id === outletPilih)?.nama || outletAktifSignal.value?.nama || 'Cabang');
