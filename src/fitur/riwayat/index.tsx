@@ -235,6 +235,23 @@ export function LayarRiwayat() {
                         </span>
                       )}
                       <span style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>• {waktu}</span>
+                      {(() => {
+                        const namaToko = daftarOutlet.find((o) => o.id === item.pesanan.outlet_id)?.nama;
+                        return namaToko ? (
+                          <span
+                            style={{
+                              fontSize: '0.6875rem',
+                              fontWeight: 600,
+                              color: '#334155',
+                              background: '#f1f5f9',
+                              padding: '1px 6px',
+                              borderRadius: '4px',
+                            }}
+                          >
+                            {namaToko}
+                          </span>
+                        ) : null;
+                      })()}
                       {isBatal && (
                         <span
                           style={{
