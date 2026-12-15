@@ -406,8 +406,21 @@
   }
 
   .struk-print-area,
-  .struk-print-area * {
+  .struk-print-area *,
+  .laporan-print-area,
+  .laporan-print-area * {
     visibility: visible !important;
+  }
+
+  .laporan-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: 0 !important;
+    display: block !important;
+    background: #fff !important;
+    color: #000 !important;
+    padding: 12px !important;
   }
 
   .struk-print-area {

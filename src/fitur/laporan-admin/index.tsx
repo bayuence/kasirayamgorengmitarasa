@@ -28,6 +28,7 @@ export function LayarLaporanAdmin() {
   const [pesananList, setPesananList] = useState<PesananItem[]>([]);
   const [itemPesananList, setItemPesananList] = useState<ItemPesananDetail[]>([]);
   const [pengeluaranList, setPengeluaranList] = useState<PengeluaranItem[]>([]);
+  const [hppMap, setHppMap] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [cariTeks, setCariTeks] = useState('');
 
@@ -47,7 +48,14 @@ export function LayarLaporanAdmin() {
       const db = await getLocalDB();
       const allPesanan = await db.getAll('pesanan');
       const allItems = await db.getAll('item_pesanan');
+      const allProduk = await db.getAll('produk');
       const allPengeluaran = await muatPengeluaran();
+
+      const mapHpp: Record<string, number> = {};
+      for (const pr of allProduk) {
+        mapHpp[pr.id] = pr.hpp || 0;
+      }
+      setHppMap(mapHpp);
 
       // Filter berdasarkan rentang tanggal
       let filteredPesanan = allPesanan.filter((p) => {
@@ -97,10 +105,19 @@ export function LayarLaporanAdmin() {
   const kerugianList = pengeluaranList.filter((b) => b.kategori === 'Kerugian Produk Sisa');
   const totalPengeluaran = pengeluaranMurni.reduce((s, b) => s + (b.nominal || 0), 0);
   const totalKerugian = kerugianList.reduce((s, b) => s + (b.nominal || 0), 0);
-  const saldoBersih = totalOmzet - totalPengeluaran - totalKerugian;
+
+  // Hitung Total HPP dari item terjual pada pesanan selesai
+  const pesananSelesaiIds = new Set(pesananSelesai.map((p) => p.id));
+  let totalHppTerjual = 0;
+  for (const it of itemPesananList) {
+    if (pesananSelesaiIds.has(it.pesanan_id)) {
+      const unitHpp = hppMap[it.produk_id] || 0;
+      totalHppTerjual += unitHpp * it.qty;
+    }
+  }
+  const keuntunganBersih = totalOmzet - totalHppTerjual - totalPengeluaran - totalKerugian;
 
   // Analisis Menu Terlaris
-  const pesananSelesaiIds = new Set(pesananSelesai.map((p) => p.id));
   const itemTerjualMap: Record<string, { nama: string; qty: number; totalRupiah: number }> = {};
 
   for (const it of itemPesananList) {
@@ -278,7 +295,7 @@ export function LayarLaporanAdmin() {
       </div>
 
       {/* ── KONTEN LAPORAN DETAIL ── */}
-      <div class="max-w-5xl mx-auto px-4 py-4 space-y-4">
+      <div class="max-w-5xl mx-auto px-4 py-4 space-y-4 laporan-print-area">
         {loading ? (
           <div class="py-20 text-center text-slate-400 text-xs">
             <div class="w-6 h-6 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin mx-auto mb-2" />
