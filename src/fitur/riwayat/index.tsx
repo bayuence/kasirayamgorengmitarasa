@@ -176,22 +176,38 @@ export function LayarRiwayat() {
         </div>
       </div>
 
-      {/* Input Pencarian Nomor Antrean */}
-      <div class="no-print" style={{ marginBottom: '16px' }}>
+      {/* Input Pencarian Ringkas + Info Jumlah Transaksi */}
+      <div class="no-print" style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '10px' }}>
         <input
           type="search"
-          placeholder="Cari nomor antrean (contoh: A-001 atau 1)..."
+          placeholder="Cari nomor antrean / nota..."
           value={cari}
           onInput={(e) => setCari((e.target as HTMLInputElement).value)}
           style={{
-            width: '100%',
-            padding: '12px 14px',
+            flex: 1,
+            minWidth: 0,
+            padding: '9px 12px',
             borderRadius: 'var(--radius)',
             border: '1px solid var(--line)',
             background: 'var(--surface)',
-            fontSize: '0.875rem',
+            fontSize: '0.8125rem',
           }}
         />
+        <div
+          style={{
+            flexShrink: 0,
+            padding: '9px 14px',
+            borderRadius: 'var(--radius)',
+            border: '1px solid #e2e8f0',
+            background: '#ffffff',
+            fontSize: '0.8125rem',
+            fontWeight: 700,
+            color: '#0f172a',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {pesananTersaring.length} Transaksi
+        </div>
       </div>
 
       {loading ? (
