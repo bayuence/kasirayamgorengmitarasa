@@ -41,7 +41,14 @@ export async function mulaiRealtimeSupabase(onUpdate?: () => void) {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'pesanan' },
-        async () => {
+        async (payload: any) => {
+          if (payload?.eventType === 'DELETE' && payload?.old?.id) {
+            try {
+              const { getLocalDB } = await import('./db.js');
+              const db = await getLocalDB();
+              await db.delete('pesanan', payload.old.id);
+            } catch {}
+          }
           await sinkronkanPesananDariSupabase();
           onUpdate?.();
           window.dispatchEvent(new CustomEvent('mitarasa:data-updated'));
