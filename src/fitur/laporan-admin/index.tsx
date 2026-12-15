@@ -356,16 +356,16 @@ export function LayarLaporanAdmin() {
               </div>
             </div>
 
-            {/* Saldo Akhir Kas Toko */}
+            {/* Keuntungan Bersih (Omzet - HPP - Pengeluaran Toko - Kerugian) */}
             <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Saldo Bersih Periode Ini</span>
-                <div class="flex items-baseline gap-2 mt-0.5">
-                  <span class={`text-2xl font-black tabular-nums ${saldoBersih >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
-                    {formatRupiah(saldoBersih)}
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block">Keuntungan Bersih (Laba Bersih)</span>
+                <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
+                  <span class={`text-2xl font-black tabular-nums ${keuntunganBersih >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                    {formatRupiah(keuntunganBersih)}
                   </span>
                   <span class="text-xs text-slate-500">
-                    (Omzet {formatRupiah(totalOmzet)} − Biaya {formatRupiah(totalPengeluaran)} − Kerugian {formatRupiah(totalKerugian)})
+                    (Omzet {formatRupiah(totalOmzet)} − HPP {formatRupiah(totalHppTerjual)} − Pengeluaran Toko {formatRupiah(totalPengeluaran)} − Kerugian {formatRupiah(totalKerugian)})
                   </span>
                 </div>
               </div>
