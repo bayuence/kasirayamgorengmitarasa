@@ -15,6 +15,7 @@ import { IconCheck, IconTutup, IconPlus } from '../../komponen/Icon.js';
 export function LayarPengeluaran() {
   const [daftarPengeluaran, setDaftarPengeluaran] = useState<PengeluaranItem[]>([]);
   const [tanggal, setTanggal] = useState<string>(getTanggalLokal());
+  const [filterOutletId, setFilterOutletId] = useState<string>('semua');
   const [loading, setLoading] = useState(true);
   const [pesanNotif, setPesanNotif] = useState('');
 
@@ -45,7 +46,7 @@ export function LayarPengeluaran() {
   const muat = async () => {
     setLoading(true);
     try {
-      const data = await muatPengeluaran(tanggal, outlet?.id || null);
+      const data = await muatPengeluaran(tanggal, filterOutletId);
       // Pisahkan pengeluaran murni dari Kerugian Produk Sisa
       setDaftarPengeluaran(data.filter((d) => d.kategori !== 'Kerugian Produk Sisa'));
     } catch (e) {
@@ -57,7 +58,7 @@ export function LayarPengeluaran() {
 
   useEffect(() => {
     muat();
-  }, [tanggal, outlet?.id]);
+  }, [tanggal, filterOutletId]);
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
@@ -125,8 +126,10 @@ export function LayarPengeluaran() {
               <h1 class="text-base font-black text-slate-900 tracking-tight leading-tight mt-1">
                 Pengeluaran Toko
               </h1>
-              <p class="text-[11px] text-slate-500 truncate max-w-[220px]">
-                {outlet?.nama || 'Semua Cabang'}
+              <p class="text-[11px] text-slate-500 truncate max-w-[260px]">
+                {filterOutletId === 'semua'
+                  ? 'Semua Cabang Toko'
+                  : (daftarOutlet.find((o) => o.id === filterOutletId)?.nama || outlet?.nama || 'Cabang')}
               </p>
             </div>
 
@@ -140,15 +143,29 @@ export function LayarPengeluaran() {
             </button>
           </div>
 
-          {/* Navigator Tanggal */}
-          <div class="mt-3 flex items-center gap-2">
-            <input
-              type="date"
-              value={tanggal}
-              max={getTanggalLokal()}
-              onChange={(e) => setTanggal((e.target as HTMLInputElement).value)}
+          {/* Filter Toko & Navigator Tanggal */}
+          <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select
+              value={filterOutletId}
+              onChange={(e) => setFilterOutletId((e.target as HTMLSelectElement).value)}
               class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-slate-900 cursor-pointer"
-            />
+            >
+              <option value="semua">Semua Toko</option>
+              {daftarOutlet.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.nama} ({o.kode})
+                </option>
+              ))}
+            </select>
+
+            <div class="flex items-center gap-2">
+              <input
+                type="date"
+                value={tanggal}
+                max={getTanggalLokal()}
+                onChange={(e) => setTanggal((e.target as HTMLInputElement).value)}
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:bg-white focus:outline-slate-900 cursor-pointer"
+              />
             {tanggal !== getTanggalLokal() && (
               <button
                 type="button"
@@ -158,6 +175,7 @@ export function LayarPengeluaran() {
                 Hari Ini
               </button>
             )}
+            </div>
           </div>
           <span class="text-[11px] font-bold text-slate-500 block text-center mt-1.5">
             {formatTanggalPanjang(tanggal)}
