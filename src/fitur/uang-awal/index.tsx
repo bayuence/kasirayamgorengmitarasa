@@ -374,7 +374,7 @@ export function LayarUangAwal() {
         {/* ═══════════════════════════════════════════════════════════════ */}
         {/* KONDISI 1: BELUM ADA SESI UANG AWAL AKTIF (FORM INPUT AWAL)     */}
         {/* ═══════════════════════════════════════════════════════════════ */}
-        {true ? (
+        {true || !uangAwalAktif ? (
           <div class="space-y-4">
             {/* Form Input Uang Modal Awal */}
             <form onSubmit={handleBukaUangAwal} class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
