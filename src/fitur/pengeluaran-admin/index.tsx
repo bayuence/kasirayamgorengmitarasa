@@ -6,7 +6,7 @@ import {
   hapusPengeluaran,
   KATEGORI_PENGELUARAN,
 } from '../../data/pengeluaran.js';
-import { formatRupiah } from '../../util/rupiah.js';
+import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import { getTanggalLokal } from '../../data/outbox.js';
 import { muatSemuaOutlet } from '../../data/outlet.js';
 import { formatTanggalPanjang, formatWaktu } from '../../util/tanggal.js';
@@ -426,13 +426,12 @@ export function LayarPengeluaranAdmin() {
                 <div class="relative">
                   <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-black text-slate-400">Rp</span>
                   <input
-                    type="number"
-                    min={1000}
-                    step={1000}
+                    type="text"
+                    inputMode="numeric"
                     required
-                    placeholder="Contoh: 50000"
-                    value={nominal || ''}
-                    onInput={(e) => setNominal(Number((e.target as HTMLInputElement).value) || 0)}
+                    placeholder="Contoh: 7.500"
+                    value={nominal ? formatRibuan(nominal) : ''}
+                    onInput={(e) => setNominal(parseRibuan((e.target as HTMLInputElement).value))}
                     class="w-full pl-10 pr-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-base font-extrabold text-slate-900 tabular-nums focus:outline-hidden"
                   />
                 </div>
