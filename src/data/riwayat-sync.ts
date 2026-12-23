@@ -30,7 +30,16 @@ export async function sinkronkanPesananDariSupabase(tanggalFilter?: string): Pro
     const tx = db.transaction(['pesanan', 'item_pesanan'], 'readwrite');
 
     for (const p of pesananList) {
-      await tx.objectStore('pesanan').put(p as PesananItem);
+      const lokal = await tx.objectStore('pesanan').get(p.id);
+      const merged: PesananItem = {
+        ...(p as PesananItem),
+        ...(lokal?.metode === 'transfer' ? { metode: 'transfer' } : {}),
+        ...(lokal?.bank_nama ? { bank_nama: lokal.bank_nama } : {}),
+        ...(lokal?.bank_rekening ? { bank_rekening: lokal.bank_rekening } : {}),
+        ...(lokal?.bank_atas_nama ? { bank_atas_nama: lokal.bank_atas_nama } : {}),
+        ...(lokal?.bukti_transfer ? { bukti_transfer: lokal.bukti_transfer } : {}),
+      };
+      await tx.objectStore('pesanan').put(merged);
     }
 
     if (itemsList && itemsList.length > 0) {
