@@ -195,18 +195,18 @@ function pasangListenerPutus(device: any) {
 
     if (manualDisconnect) return;
 
-    // Auto-reconnect otomatis jika terputus saat idle atau setelah cetak
+    // Auto-reconnect otomatis tanpa batas percobaan selama tidak dilepas manual
     if (reconnectTimer) clearTimeout(reconnectTimer);
     let percobaan = 0;
     const cobaUlang = async () => {
       if (manualDisconnect || !deviceAktif) return;
       percobaan += 1;
       const ok = await sambungkanGatt(deviceAktif);
-      if (!ok && percobaan < 10) {
-        reconnectTimer = setTimeout(cobaUlang, Math.min(2000 * percobaan, 10000));
+      if (!ok) {
+        reconnectTimer = setTimeout(cobaUlang, Math.min(800 * percobaan, 4000));
       }
     };
-    reconnectTimer = setTimeout(cobaUlang, 1000);
+    reconnectTimer = setTimeout(cobaUlang, 500);
   });
 }
 
@@ -236,10 +236,18 @@ export async function klikTombolPrinter(): Promise<void> {
   }
 
   if (statusPrinterSignal.value === 'terhubung' && gattServerAktif?.connected) {
-    const nama = printerTerhubungSignal.value?.nama || 'printer';
-    if (confirm(`Perangkat ini sudah terhubung dengan "${nama}".\n\nIngin ganti ke printer lain?`)) {
-      await hubungkanPrinterBluetooth();
+    // 1 klik saat terhubung -> langsung lepas koneksi agar HP/perangkat lain bisa memakai printer
+    manualDisconnect = true;
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
     }
+    try {
+      gattServerAktif.disconnect();
+    } catch {}
+    gattServerAktif = null;
+    printerTerhubungSignal.value = null;
+    statusPrinterSignal.value = 'mencari';
     return;
   }
 
