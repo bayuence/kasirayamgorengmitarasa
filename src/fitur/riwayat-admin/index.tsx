@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
+import { kompresGambarKeDataUrl } from '../../data/rekening.js';
 import {
   getLocalDB,
   type PesananItem,
@@ -46,7 +47,7 @@ export function LayarRiwayatAdmin() {
   const [tanggalPilih, setTanggalPilih] = useState<string>(getTanggalLokal());
   const [outletPilih, setOutletPilih] = useState<string>('semua');
   const [statusFilter, setStatusFilter] = useState<'semua' | 'selesai' | 'batal'>('semua');
-  const [metodeFilter, setMetodeFilter] = useState<'semua' | 'tunai' | 'qris'>('semua');
+  const [metodeFilter, setMetodeFilter] = useState<'semua' | 'tunai' | 'qris' | 'transfer'>('semua');
   const [cari, setCari] = useState('');
   const [loading, setLoading] = useState(true);
   const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
@@ -56,7 +57,7 @@ export function LayarRiwayatAdmin() {
   // Modal Detail & Edit
   const [pesananDipilih, setPesananDipilih] = useState<PesananDenganItem | null>(null);
   const [modeEdit, setModeEdit] = useState(false);
-  const [editMetode, setEditMetode] = useState<'tunai' | 'qris'>('tunai');
+  const [editMetode, setEditMetode] = useState<'tunai' | 'qris' | 'transfer'>('tunai');
   const [editStatus, setEditStatus] = useState<'selesai' | 'batal'>('selesai');
   const [editBayar, setEditBayar] = useState<number>(0);
   const [editCatatan, setEditCatatan] = useState<string>('');
@@ -212,7 +213,7 @@ export function LayarRiwayatAdmin() {
 
     const totalBaru = hitungTotalEdit();
     let bayarBaru = editBayar;
-    if (editMetode === 'qris' || bayarBaru < totalBaru) {
+    if (editMetode === 'qris' || editMetode === 'transfer' || bayarBaru < totalBaru) {
       bayarBaru = totalBaru;
     }
     const kembalianBaru = Math.max(0, bayarBaru - totalBaru);
@@ -362,6 +363,10 @@ export function LayarRiwayatAdmin() {
     .filter((p) => p.pesanan.status === 'selesai' && p.pesanan.metode === 'qris')
     .reduce((s, p) => s + (p.pesanan.total || 0), 0);
 
+  const totalTransfer = pesananTersaring
+    .filter((p) => p.pesanan.status === 'selesai' && p.pesanan.metode === 'transfer')
+    .reduce((s, p) => s + (p.pesanan.total || 0), 0);
+
   const totalBatal = pesananTersaring.filter((p) => p.pesanan.status === 'batal').length;
   const totalLunas = pesananTersaring.filter((p) => p.pesanan.status === 'selesai').length;
 
@@ -462,7 +467,7 @@ export function LayarRiwayatAdmin() {
 
             {/* Metode Segmented */}
             <div class="flex bg-slate-100 p-0.5 rounded-xl text-[11px] font-bold">
-              {(['semua', 'tunai', 'qris'] as const).map((m) => (
+              {(['semua', 'tunai', 'qris', 'transfer'] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -543,6 +548,20 @@ export function LayarRiwayatAdmin() {
               </span>
               <p class="text-[9px] text-indigo-700 mt-0.5 leading-tight">
                 Penerimaan QRIS dinamis rekening toko
+              </p>
+            </div>
+
+            {/* 3B. TRANSAKSI TRANSFER BANK */}
+            <div class="bg-sky-50/90 border border-sky-200/90 rounded-xl p-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-800">4. Transfer Bank</span>
+                <span class="text-[9px] px-1.5 py-0.2 bg-sky-100 text-sky-900 rounded font-bold">TF</span>
+              </div>
+              <span class="text-base font-black text-sky-950 block mt-1 tabular-nums">
+                {formatRupiah(totalTransfer)}
+              </span>
+              <p class="text-[9px] text-sky-700 mt-0.5 leading-tight">
+                Penerimaan transfer antar rekening
               </p>
             </div>
 
@@ -687,6 +706,52 @@ export function LayarRiwayatAdmin() {
                           </svg>
                         </button>
                       </div>
+                      {pesanan.metode === 'transfer' && (
+                        <div
+                          class="mt-1.5 flex items-center justify-end gap-1.5"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {pesanan.bukti_transfer && (
+                            <img
+                              src={pesanan.bukti_transfer}
+                              alt="Bukti TF"
+                              onClick={() => bukaDetail(item)}
+                              class="w-7 h-7 object-cover rounded border border-slate-300 cursor-pointer"
+                            />
+                          )}
+                          <label
+                            class={`px-2 py-0.5 text-[10px] font-bold rounded-md border cursor-pointer transition-colors ${
+                              pesanan.bukti_transfer
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                                : 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800'
+                            }`}
+                          >
+                            <span>{pesanan.bukti_transfer ? 'Ganti Bukti' : 'Foto / Upload Bukti'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              class="hidden"
+                              onChange={async (e) => {
+                                const file = (e.target as HTMLInputElement).files?.[0];
+                                if (!file) return;
+                                try {
+                                  const dataUrl = await kompresGambarKeDataUrl(file, 480, 0.55);
+                                  const db = await getLocalDB();
+                                  const existing = await db.get('pesanan', pesanan.id);
+                                  if (existing) {
+                                    await db.put('pesanan', { ...existing, bukti_transfer: dataUrl });
+                                    notifikasi(`Bukti transfer ${item.nomorAntrean} berhasil disimpan`);
+                                    await muatDataPesanan();
+                                  }
+                                } catch {
+                                  alert('Gagal menyimpan foto bukti transfer');
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -797,6 +862,50 @@ export function LayarRiwayatAdmin() {
                       <p class="text-slate-800 font-medium">{pesananDipilih.pesanan.catatan}</p>
                     </div>
                   )}
+                  {pesananDipilih.pesanan.metode === 'transfer' && (
+                    <div class="col-span-2 pt-2 border-t border-slate-200 space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[10px] text-slate-400 uppercase font-bold">
+                          Bukti Transfer {pesananDipilih.pesanan.bank_nama ? `(${pesananDipilih.pesanan.bank_nama})` : ''}
+                        </span>
+                        <label class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-900 text-white cursor-pointer">
+                          <span>{pesananDipilih.pesanan.bukti_transfer ? 'Ganti Bukti' : 'Foto / Upload Bukti'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            class="hidden"
+                            onChange={async (e) => {
+                              const file = (e.target as HTMLInputElement).files?.[0];
+                              if (!file) return;
+                              try {
+                                const dataUrl = await kompresGambarKeDataUrl(file, 480, 0.55);
+                                const db = await getLocalDB();
+                                const existing = await db.get('pesanan', pesananDipilih.pesanan.id);
+                                if (existing) {
+                                  const updated = { ...existing, bukti_transfer: dataUrl };
+                                  await db.put('pesanan', updated);
+                                  setPesananDipilih({ ...pesananDipilih, pesanan: updated });
+                                  await muatDataPesanan();
+                                }
+                              } catch {
+                                alert('Gagal menyimpan foto bukti transfer');
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                      {pesananDipilih.pesanan.bukti_transfer ? (
+                        <img
+                          src={pesananDipilih.pesanan.bukti_transfer}
+                          alt="Bukti Transfer"
+                          class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-white"
+                        />
+                      ) : (
+                        <p class="text-[11px] text-slate-400 italic">Belum ada foto bukti transfer.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Item List */}
@@ -903,7 +1012,7 @@ export function LayarRiwayatAdmin() {
                   <label class="block text-xs font-bold text-slate-800 mb-1.5">
                     1. Metode Pembayaran:
                   </label>
-                  <div class="grid grid-cols-2 gap-2">
+                  <div class="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       onClick={() => setEditMetode('tunai')}
@@ -913,7 +1022,7 @@ export function LayarRiwayatAdmin() {
                           : 'bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
-                      💵 TUNAI (Cash)
+                      💵 TUNAI
                     </button>
                     <button
                       type="button"
@@ -924,7 +1033,18 @@ export function LayarRiwayatAdmin() {
                           : 'bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
-                      📱 QRIS Dinamis
+                      📱 QRIS
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditMetode('transfer')}
+                      class={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        editMetode === 'transfer'
+                          ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
+                      }`}
+                    >
+                      🏦 TRANSFER
                     </button>
                   </div>
                 </div>

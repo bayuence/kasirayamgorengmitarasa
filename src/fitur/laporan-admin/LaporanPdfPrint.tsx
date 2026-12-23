@@ -19,6 +19,7 @@ interface LaporanPdfPrintProps {
   totalOmzet: number;
   totalTunai: number;
   totalQris: number;
+  totalTransfer: number;
   totalHppTerjual: number;
   totalPengeluaran: number;
   totalPengeluaranTunai: number;
@@ -43,6 +44,7 @@ export function LaporanPdfPrint({
   totalOmzet,
   totalTunai,
   totalQris,
+  totalTransfer,
   totalHppTerjual,
   totalPengeluaran,
   totalPengeluaranTunai,
@@ -104,6 +106,10 @@ export function LaporanPdfPrint({
               <td class="border border-black p-1.5 text-right tabular-nums">{formatRupiah(totalQris)}</td>
             </tr>
             <tr>
+              <td class="border border-black p-1.5 pl-4">• Penerimaan Transfer Bank</td>
+              <td class="border border-black p-1.5 text-right tabular-nums">{formatRupiah(totalTransfer)}</td>
+            </tr>
+            <tr>
               <td class="border border-black p-1.5">Total HPP (Modal Bahan Baku)</td>
               <td class="border border-black p-1.5 text-right tabular-nums">-{formatRupiah(totalHppTerjual)}</td>
             </tr>
@@ -147,6 +153,10 @@ export function LaporanPdfPrint({
             <tr>
               <td class="border border-black p-1.5">Penjualan QRIS (Masuk Rekening)</td>
               <td class="border border-black p-1.5 text-right tabular-nums">{formatRupiah(totalQris)}</td>
+            </tr>
+            <tr>
+              <td class="border border-black p-1.5">Penjualan Transfer Bank (Masuk Rekening)</td>
+              <td class="border border-black p-1.5 text-right tabular-nums">{formatRupiah(totalTransfer)}</td>
             </tr>
             <tr>
               <td class="border border-black p-1.5">Pengeluaran Transfer / Non-Tunai</td>

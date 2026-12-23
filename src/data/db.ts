@@ -74,7 +74,11 @@ export interface PesananItem {
   waktu: string;
   jenis: 'makan_di_tempat' | 'bawa_pulang';
   status: 'selesai' | 'batal';
-  metode: 'tunai' | 'qris';
+  metode: 'tunai' | 'qris' | 'transfer';
+  bank_nama?: string | null;
+  bank_rekening?: string | null;
+  bank_atas_nama?: string | null;
+  bukti_transfer?: string | null;
   total: number;
   bayar: number;
   kembalian: number;

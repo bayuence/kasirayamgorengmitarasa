@@ -112,6 +112,7 @@ export function LayarLaporanAdmin() {
   const totalOmzet = pesananSelesai.reduce((s, p) => s + (p.total || 0), 0);
   const totalTunai = pesananSelesai.filter((p) => p.metode === 'tunai').reduce((s, p) => s + (p.total || 0), 0);
   const totalQris = pesananSelesai.filter((p) => p.metode === 'qris').reduce((s, p) => s + (p.total || 0), 0);
+  const totalTransfer = pesananSelesai.filter((p) => p.metode === 'transfer').reduce((s, p) => s + (p.total || 0), 0);
   const pengeluaranMurni = pengeluaranList.filter((b) => b.kategori !== 'Kerugian Produk Sisa');
   const kerugianList = pengeluaranList.filter((b) => b.kategori === 'Kerugian Produk Sisa');
   const totalPengeluaran = pengeluaranMurni.reduce((s, b) => s + (b.nominal || 0), 0);
@@ -325,6 +326,7 @@ export function LayarLaporanAdmin() {
           totalOmzet={totalOmzet}
           totalTunai={totalTunai}
           totalQris={totalQris}
+          totalTransfer={totalTransfer}
           totalHppTerjual={totalHppTerjual}
           totalPengeluaran={totalPengeluaran}
           totalPengeluaranTunai={totalPengeluaranTunai}
@@ -348,8 +350,8 @@ export function LayarLaporanAdmin() {
           </div>
         ) : (
           <>
-            {/* ── 5 KARTU METRIK KEUANGAN UTAMA ── */}
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {/* ── 6 KARTU METRIK KEUANGAN UTAMA ── */}
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-xs">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Total Omzet</span>
                 <span class="text-lg font-black tracking-tight block mt-1 tabular-nums">
@@ -376,7 +378,17 @@ export function LayarLaporanAdmin() {
                   {formatRupiah(totalQris)}
                 </span>
                 <p class="text-[10px] text-indigo-700 mt-1">
-                  Non-tunai rekening
+                  Non-tunai QRIS
+                </p>
+              </div>
+
+              <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-800 block">Penerimaan Transfer</span>
+                <span class="text-lg font-black text-sky-950 block mt-1 tabular-nums">
+                  {formatRupiah(totalTransfer)}
+                </span>
+                <p class="text-[10px] text-sky-700 mt-1">
+                  Transfer bank
                 </p>
               </div>
 
@@ -452,10 +464,16 @@ export function LayarLaporanAdmin() {
                         {totalOmzet > 0 ? Math.round((totalTunai / totalOmzet) * 100) : 0}% ({formatRupiah(totalTunai)})
                       </strong>
                     </div>
-                    <div class="flex justify-between items-center py-1">
+                    <div class="flex justify-between items-center py-1 border-b border-slate-50">
                       <span class="text-slate-600">Porsi Pembayaran QRIS</span>
                       <strong class="font-bold text-indigo-700">
                         {totalOmzet > 0 ? Math.round((totalQris / totalOmzet) * 100) : 0}% ({formatRupiah(totalQris)})
+                      </strong>
+                    </div>
+                    <div class="flex justify-between items-center py-1">
+                      <span class="text-slate-600">Porsi Pembayaran Transfer Bank</span>
+                      <strong class="font-bold text-sky-700">
+                        {totalOmzet > 0 ? Math.round((totalTransfer / totalOmzet) * 100) : 0}% ({formatRupiah(totalTransfer)})
                       </strong>
                     </div>
                   </div>
@@ -709,7 +727,7 @@ export function LayarLaporanAdmin() {
                             </td>
                             <td class="p-2.5 capitalize">{p.jenis.replace(/_/g, ' ')}</td>
                             <td class="p-2.5 uppercase font-bold text-[11px]">
-                              <span class={`px-2 py-0.5 rounded-full ${p.metode === 'qris' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                              <span class={`px-2 py-0.5 rounded-full ${p.metode === 'qris' ? 'bg-indigo-100 text-indigo-800' : p.metode === 'transfer' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'}`}>
                                 {p.metode}
                               </span>
                             </td>

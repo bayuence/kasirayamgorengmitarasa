@@ -26,6 +26,7 @@ interface RingkasanHarian {
   totalOmzet: number;
   totalTunai: number;
   totalQris: number;
+  totalTransfer: number;
   jumlahTransaksi: number;
   jumlahBatal: number;
   jumlahItem: number;
@@ -47,6 +48,7 @@ interface RingkasanRentang {
   totalOmzet: number;
   totalTunai: number;
   totalQris: number;
+  totalTransfer: number;
   jumlahTransaksi: number;
   jumlahBatal: number;
   jumlahItem: number;
@@ -142,6 +144,7 @@ async function muatDataHarian(tanggal: string, outletId?: string | null): Promis
   const totalOmzet = selesai.reduce((s, p) => s + (p.total || 0), 0);
   const totalTunai = selesai.filter((p) => p.metode === 'tunai').reduce((s, p) => s + (p.total || 0), 0);
   const totalQris = selesai.filter((p) => p.metode === 'qris').reduce((s, p) => s + (p.total || 0), 0);
+  const totalTransfer = selesai.filter((p) => p.metode === 'transfer').reduce((s, p) => s + (p.total || 0), 0);
   const transaksiTerbesar = selesai.length ? Math.max(...selesai.map((p) => p.total)) : 0;
   const rataRataTransaksi = selesai.length ? Math.round(totalOmzet / selesai.length) : 0;
 
@@ -209,7 +212,7 @@ async function muatDataHarian(tanggal: string, outletId?: string | null): Promis
   daftarPesanan.sort((a, b) => new Date(b.pesanan.waktu).getTime() - new Date(a.pesanan.waktu).getTime());
 
   return {
-    tanggal, totalOmzet, totalTunai, totalQris,
+    tanggal, totalOmzet, totalTunai, totalQris, totalTransfer,
     jumlahTransaksi: selesai.length, jumlahBatal: batal.length,
     jumlahItem, rataRataTransaksi, transaksiTerbesar,
     totalHpp, totalLabaKotor, totalPengeluaran, labaBersih, marginKotorPersen,
@@ -227,7 +230,7 @@ async function muatDataRentang(dari: string, sampai: string, outletId?: string |
     hppMap.set(p.id, p.hpp || 0);
   }
 
-  let totalOmzet = 0, totalTunai = 0, totalQris = 0;
+  let totalOmzet = 0, totalTunai = 0, totalQris = 0, totalTransfer = 0;
   let jumlahTransaksi = 0, jumlahBatal = 0, jumlahItem = 0;
   let transaksiTerbesar = 0, totalHpp = 0;
   const perHari: { tanggal: string; omzet: number; transaksi: number; pengeluaran: number }[] = [];
@@ -248,6 +251,7 @@ async function muatDataRentang(dari: string, sampai: string, outletId?: string |
     totalOmzet += omzetHari;
     totalTunai += selesai.filter((p) => p.metode === 'tunai').reduce((s, p) => s + (p.total || 0), 0);
     totalQris += selesai.filter((p) => p.metode === 'qris').reduce((s, p) => s + (p.total || 0), 0);
+    totalTransfer += selesai.filter((p) => p.metode === 'transfer').reduce((s, p) => s + (p.total || 0), 0);
     jumlahTransaksi += selesai.length;
     jumlahBatal += batal.length;
 
@@ -313,7 +317,7 @@ async function muatDataRentang(dari: string, sampai: string, outletId?: string |
   daftarPesanan.sort((a, b) => new Date(b.pesanan.waktu).getTime() - new Date(a.pesanan.waktu).getTime());
 
   return {
-    totalOmzet, totalTunai, totalQris,
+    totalOmzet, totalTunai, totalQris, totalTransfer,
     jumlahTransaksi, jumlahBatal, jumlahItem,
     rataRataTransaksi: jumlahTransaksi > 0 ? Math.round(totalOmzet / jumlahTransaksi) : 0,
     transaksiTerbesar, totalHpp, totalLabaKotor, totalPengeluaran, labaBersih, marginKotorPersen,
@@ -752,6 +756,11 @@ export function LayarLaporan() {
                   <strong class="font-black text-indigo-950 tabular-nums">{formatRupiah(aktif.totalQris)}</strong>
                 </div>
 
+                <div class="flex justify-between items-center p-2 rounded-xl bg-sky-50/80 border border-sky-200/80">
+                  <span class="font-bold text-sky-900">Penjualan Transfer Bank (Non-Tunai)</span>
+                  <strong class="font-black text-sky-950 tabular-nums">{formatRupiah(aktif.totalTransfer)}</strong>
+                </div>
+
                 <div class="flex justify-between items-center p-2 rounded-xl bg-rose-50/80 border border-rose-200/80">
                   <span class="font-bold text-rose-900">
                     Pengeluaran Toko ({pengeluaranAktif.filter((p) => p.kategori !== 'Kerugian Produk Sisa').length} catatan)
@@ -788,6 +797,8 @@ export function LayarLaporan() {
                 sub={aktif.totalOmzet > 0 ? `${Math.round((aktif.totalTunai / aktif.totalOmzet) * 100)}% dari omzet` : '—'} />
               <KartuStat label="QRIS Diterima" nilai={formatRupiah(aktif.totalQris)} warna="text-indigo-700"
                 sub={aktif.totalOmzet > 0 ? `${Math.round((aktif.totalQris / aktif.totalOmzet) * 100)}% dari omzet` : '—'} />
+              <KartuStat label="Transfer Diterima" nilai={formatRupiah(aktif.totalTransfer)} warna="text-sky-700"
+                sub={aktif.totalOmzet > 0 ? `${Math.round((aktif.totalTransfer / aktif.totalOmzet) * 100)}% dari omzet` : '—'} />
               <KartuStat label="Rata-rata / Nota" nilai={formatRupiah(aktif.rataRataTransaksi)} sub="per transaksi" />
               <KartuStat label="Transaksi Terbesar" nilai={formatRupiah(aktif.transaksiTerbesar)} warna="text-emerald-700" sub="1 nota tertinggi" />
               <KartuStat label="Total Item Terjual" nilai={String(aktif.jumlahItem)} sub="porsi / unit" />
@@ -858,7 +869,7 @@ export function LayarLaporan() {
                         </span>
                         <span class={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${
                           isBatal ? 'bg-rose-100 text-rose-700' :
-                          pesanan.metode === 'qris' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800'
+                          pesanan.metode === 'qris' ? 'bg-indigo-100 text-indigo-800' : pesanan.metode === 'transfer' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
                         }`}>
                           {isBatal ? 'BATAL' : (pesanan.metode || '-').toUpperCase()}
                         </span>

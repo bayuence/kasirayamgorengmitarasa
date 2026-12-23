@@ -70,7 +70,11 @@ export function formatNomorAntrean(kodePerangkat: string, nomor: number): string
 
 export interface SimpanTransaksiParams {
   jenis: 'makan_di_tempat' | 'bawa_pulang';
-  metode: 'tunai' | 'qris';
+  metode: 'tunai' | 'qris' | 'transfer';
+  bank_nama?: string | null;
+  bank_rekening?: string | null;
+  bank_atas_nama?: string | null;
+  bukti_transfer?: string | null;
   total: number;
   bayar: number;
   kembalian: number;
@@ -121,6 +125,10 @@ export async function simpanTransaksiBaru(
     jenis: params.jenis,
     status: 'selesai',
     metode: params.metode,
+    bank_nama: params.bank_nama || null,
+    bank_rekening: params.bank_rekening || null,
+    bank_atas_nama: params.bank_atas_nama || null,
+    bukti_transfer: params.bukti_transfer || null,
     total: params.total,
     bayar: params.bayar,
     kembalian: params.kembalian,
@@ -249,11 +257,20 @@ export async function hapusPesananPermanen(pesananId: string): Promise<void> {
   // 1. Ambil item-item pesanan untuk dihapus
   const items = await db.getAllFromIndex('item_pesanan', 'by-pesanan', pesananId);
 
-  // 2. Transaksi penghapusan lokal dari IndexedDB
+  // 2. Transaksi penghapusan lokal dari IndexedDB + bersihkan antrean outbox lama untuk pesanan ini
   const tx = db.transaction(['pesanan', 'item_pesanan', 'outbox'], 'readwrite');
   await tx.objectStore('pesanan').delete(pesananId);
   for (const it of items) {
     await tx.objectStore('item_pesanan').delete(it.id);
+  }
+  const semuaOutbox = await tx.objectStore('outbox').getAll();
+  for (const ob of semuaOutbox) {
+    if (
+      (ob.tabel === 'pesanan' && ob.data?.id === pesananId) ||
+      (ob.tabel === 'item_pesanan' && ob.data?.pesanan_id === pesananId)
+    ) {
+      await tx.objectStore('outbox').delete(ob.id);
+    }
   }
 
   // 3. Masukkan perintah hapus ke outbox
@@ -274,12 +291,16 @@ export async function hapusPesananPermanen(pesananId: string): Promise<void> {
 
   pendingOutboxCountSignal.value = await db.count('outbox');
 
-  // 4. Jika sedang online, langsung hapus dari Supabase
+  // 4. Jika sedang online, langsung hapus dari Supabase dan bersihkan outboxHapus jika sukses
   if (typeof navigator !== 'undefined' && navigator.onLine) {
     try {
       const supabase = await getSupabase();
       await supabase.from('item_pesanan').delete().eq('pesanan_id', pesananId);
-      await supabase.from('pesanan').delete().eq('id', pesananId);
+      const { error } = await supabase.from('pesanan').delete().eq('id', pesananId);
+      if (!error) {
+        await db.delete('outbox', outboxHapus.id);
+        pendingOutboxCountSignal.value = await db.count('outbox');
+      }
     } catch {}
     prosesOutbox().catch(() => {});
   }

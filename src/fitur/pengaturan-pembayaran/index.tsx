@@ -1,4 +1,10 @@
 import { useState, useEffect } from 'preact/hooks';
+import {
+  muatRekeningTransfer,
+  simpanRekeningTransferList,
+  kompresGambarKeDataUrl,
+  type RekeningTransferItem,
+} from '../../data/rekening.js';
 import { muatSemuaOutlet } from '../../data/outlet.js';
 import type { OutletItem } from '../../data/db.js';
 import {
@@ -29,7 +35,7 @@ import {
 } from '../../komponen/Icon.js';
 
 export function LayarPengaturanPembayaran() {
-  const [tabAktif, setTabAktif] = useState<'tunai' | 'qris'>('tunai');
+  const [tabAktif, setTabAktif] = useState<'tunai' | 'qris' | 'transfer'>('tunai');
   const [pesanSukses, setPesanSukses] = useState('');
   const [pesanError, setPesanError] = useState('');
 
@@ -55,6 +61,13 @@ export function LayarPengaturanPembayaran() {
   } | null>(null);
   const [modeInputManualQris, setModeInputManualQris] = useState(false);
   const [manualPayloadQris, setManualPayloadQris] = useState('');
+
+  // State Transfer Bank
+  const [daftarRekening, setDaftarRekening] = useState<RekeningTransferItem[]>(() => muatRekeningTransfer());
+  const [namaBankBaru, setNamaBankBaru] = useState('');
+  const [noRekBaru, setNoRekBaru] = useState('');
+  const [atasNamaBaru, setAtasNamaBaru] = useState('');
+  const [logoBankBaru, setLogoBankBaru] = useState<string | null>(null);
 
   // Simulator QRIS Dinamis
   const [simulasiNominal, setSimulasiNominal] = useState<number>(33000);
@@ -320,6 +333,17 @@ export function LayarPengaturanPembayaran() {
             }`}
           >
             <span>2. QRIS Dinamis Toko</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTabAktif('transfer')}
+            class={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+              tabAktif === 'transfer'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <span>3. Transfer Bank ({daftarRekening.length})</span>
           </button>
         </div>
 
@@ -666,6 +690,153 @@ export function LayarPengaturanPembayaran() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════ */}
+        {/* ── SUB-MENU 3: TRANSFER BANK (MULTI REKENING) ──   */}
+        {/* ═══════════════════════════════════════════════════ */}
+        {tabAktif === 'transfer' && (
+          <div class="space-y-4">
+            <div class="bg-blue-50/60 border border-blue-200/60 rounded-2xl p-4 text-xs text-blue-900 leading-relaxed">
+              <strong class="font-bold block mb-1">Daftar Rekening Transfer Bank:</strong>
+              Tambahkan beberapa rekening bank beserta logonya. Semua bank yang ditambahkan di sini akan langsung muncul sebagai pilihan saat kasir memilih metode pembayaran <strong>Transfer</strong>.
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-2xs">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                Tambah Rekening Bank Baru
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Bank (Wajib):</label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: BCA / BRI / Mandiri"
+                    value={namaBankBaru}
+                    onInput={(e) => setNamaBankBaru((e.target as HTMLInputElement).value)}
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Nomor Rekening (Wajib):</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Contoh: 1234567890"
+                    value={noRekBaru}
+                    onInput={(e) => setNoRekBaru((e.target as HTMLInputElement).value)}
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 tabular-nums focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Atas Nama:</label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Ayam Goreng Mitarasa"
+                    value={atasNamaBaru}
+                    onInput={(e) => setAtasNamaBaru((e.target as HTMLInputElement).value)}
+                    class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800 focus:outline-hidden"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Logo Bank (Opsional):</label>
+                  <div class="flex items-center gap-2">
+                    <label class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold cursor-pointer transition-colors">
+                      <span>{logoBankBaru ? 'Ganti Logo' : 'Upload Logo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        class="hidden"
+                        onChange={async (e) => {
+                          const file = (e.target as HTMLInputElement).files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await kompresGambarKeDataUrl(file, 200, 0.85);
+                            setLogoBankBaru(dataUrl);
+                          } catch {
+                            setPesanError('Gagal memproses logo bank');
+                          }
+                        }}
+                      />
+                    </label>
+                    {logoBankBaru && (
+                      <img src={logoBankBaru} alt="Preview Logo" class="h-8 w-8 object-contain rounded-lg border border-slate-200 bg-white p-0.5" />
+                    )}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!namaBankBaru.trim() || !noRekBaru.trim()) {
+                    setPesanError('Nama bank dan nomor rekening wajib diisi.');
+                    return;
+                  }
+                  const baru: RekeningTransferItem = {
+                    id: `rek_${Date.now()}`,
+                    nama_bank: namaBankBaru.trim(),
+                    nomor_rekening: noRekBaru.trim(),
+                    atas_nama: atasNamaBaru.trim() || '-',
+                    logo_url: logoBankBaru,
+                  };
+                  const next = [...daftarRekening, baru];
+                  setDaftarRekening(next);
+                  simpanRekeningTransferList(next);
+                  setNamaBankBaru('');
+                  setNoRekBaru('');
+                  setAtasNamaBaru('');
+                  setLogoBankBaru(null);
+                  setPesanError('');
+                  setPesanSukses(`Rekening ${baru.nama_bank} berhasil ditambahkan!`);
+                  setTimeout(() => setPesanSukses(''), 3000);
+                }}
+                class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-extrabold cursor-pointer transition-colors"
+              >
+                + Tambah Rekening Bank
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-2xs">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">
+                Daftar Rekening Aktif ({daftarRekening.length})
+              </h3>
+              {daftarRekening.length === 0 ? (
+                <p class="text-xs text-slate-400 py-6 text-center">Belum ada rekening bank yang ditambahkan.</p>
+              ) : (
+                <div class="space-y-2">
+                  {daftarRekening.map((r) => (
+                    <div key={r.id} class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        {r.logo_url ? (
+                          <img src={r.logo_url} alt={r.nama_bank} class="h-11 w-20 object-contain rounded-lg border border-slate-200 bg-white p-1 shrink-0" />
+                        ) : (
+                          <div class="w-10 h-10 rounded-lg bg-slate-200 text-slate-700 font-black text-xs flex items-center justify-center shrink-0">
+                            {r.nama_bank.slice(0, 3).toUpperCase()}
+                          </div>
+                        )}
+                        <div class="min-w-0">
+                          <p class="text-xs font-black text-slate-900 truncate">{r.nama_bank}</p>
+                          <p class="text-[11px] font-bold text-slate-700 tabular-nums">{r.nomor_rekening}</p>
+                          <p class="text-[10px] text-slate-500 truncate">a.n. {r.atas_nama}</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = daftarRekening.filter((x) => x.id !== r.id);
+                          setDaftarRekening(next);
+                          simpanRekeningTransferList(next);
+                        }}
+                        class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold cursor-pointer shrink-0"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

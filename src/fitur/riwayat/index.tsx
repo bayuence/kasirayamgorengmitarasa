@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'preact/hooks';
+import { kompresGambarKeDataUrl } from '../../data/rekening.js';
 import { getLocalDB, type PesananItem, type ItemPesananDetail, type OutletItem } from '../../data/db.js';
 import { getTanggalLokal, formatNomorAntrean, batalkanPesananLokal } from '../../data/outbox.js';
 import { sinkronkanPesananDariSupabase } from '../../data/riwayat-sync.js';
@@ -338,6 +339,53 @@ export function LayarRiwayat() {
                     >
                       Cetak Struk
                     </button>
+                    {item.pesanan.metode === 'transfer' && (
+                      <div style={{ marginTop: '6px', display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'flex-end' }}>
+                        {item.pesanan.bukti_transfer && (
+                          <img
+                            src={item.pesanan.bukti_transfer}
+                            alt="Bukti TF"
+                            onClick={() => setPesananDipilih(item)}
+                            style={{ width: '28px', height: '28px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #cbd5e1', cursor: 'pointer' }}
+                          />
+                        )}
+                        <label
+                          style={{
+                            padding: '4px 8px',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            borderRadius: '6px',
+                            border: '1px solid #0f172a',
+                            background: item.pesanan.bukti_transfer ? '#ecfdf5' : '#0f172a',
+                            color: item.pesanan.bukti_transfer ? '#047857' : '#ffffff',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span>{item.pesanan.bukti_transfer ? 'Ganti Bukti' : 'Foto / Upload Bukti'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            style={{ display: 'none' }}
+                            onChange={async (e) => {
+                              const file = (e.target as HTMLInputElement).files?.[0];
+                              if (!file) return;
+                              try {
+                                const dataUrl = await kompresGambarKeDataUrl(file, 480, 0.55);
+                                const db = await getLocalDB();
+                                const existing = await db.get('pesanan', item.pesanan.id);
+                                if (existing) {
+                                  await db.put('pesanan', { ...existing, bukti_transfer: dataUrl });
+                                  await muatData();
+                                }
+                              } catch {
+                                alert('Gagal menyimpan foto bukti transfer');
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

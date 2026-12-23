@@ -165,7 +165,7 @@ export function LayarUangAwal() {
       let qris = 0;
       for (const p of pesananShiftIni) {
         if (p.metode === 'tunai') tunai += p.total;
-        else if (p.metode === 'qris') qris += p.total;
+        else if (p.metode === 'qris' || p.metode === 'transfer') qris += p.total;
       }
 
       setTotalTunai(tunai);

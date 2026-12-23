@@ -1,4 +1,9 @@
 import { useState, useEffect } from 'preact/hooks';
+import {
+  muatRekeningTransfer,
+  kompresGambarKeDataUrl,
+  type RekeningTransferItem,
+} from '../../data/rekening.js';
 import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import {
   totalHargaSignal,
@@ -45,7 +50,13 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
   const namaPemesan = namaPemesanSignal.value.trim();
   const catatan = catatanPesananSignal.value;
 
-  const [metode, setMetode] = useState<'tunai' | 'qris'>('tunai');
+  const [metode, setMetode] = useState<'tunai' | 'qris' | 'transfer'>('tunai');
+  const [daftarRekening] = useState<RekeningTransferItem[]>(() => muatRekeningTransfer());
+  const [rekeningTerpilihId, setRekeningTerpilihId] = useState<string>(() => {
+    const list = muatRekeningTransfer();
+    return list[0]?.id || '';
+  });
+  const [buktiTransfer, setBuktiTransfer] = useState<string | null>(null);
   const [uangDiterima, setUangDiterima] = useState<number>(total);
   const [inputKustom, setInputKustom] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -113,6 +124,11 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
     if (metode === 'tunai' && nominalBayar < total) {
       return;
     }
+    const rekTerpilih = daftarRekening.find((r) => r.id === rekeningTerpilihId);
+    if (metode === 'transfer' && daftarRekening.length > 0 && !rekTerpilih) {
+      alert('Pilih bank tujuan transfer terlebih dahulu');
+      return;
+    }
 
     setLoading(true);
 
@@ -130,6 +146,10 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
       const res = await simpanTransaksiBaru({
         jenis,
         metode,
+        bank_nama: metode === 'transfer' ? rekTerpilih?.nama_bank || 'Transfer Bank' : null,
+        bank_rekening: metode === 'transfer' ? rekTerpilih?.nomor_rekening || null : null,
+        bank_atas_nama: metode === 'transfer' ? rekTerpilih?.atas_nama || null : null,
+        bukti_transfer: metode === 'transfer' ? buktiTransfer : null,
         total,
         bayar: nominalBayar,
         kembalian,
@@ -303,7 +323,11 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                     <div class="flex justify-between text-slate-600 text-[11px]">
                       <span>Metode:</span>
                       <span class="font-bold text-slate-900 uppercase">
-                        {hasilTransaksi.pesanan.metode === 'qris' ? 'QRIS DINAMIS (LUNAS)' : 'TUNAI'}
+                        {hasilTransaksi.pesanan.metode === 'qris'
+                          ? 'QRIS DINAMIS (LUNAS)'
+                          : hasilTransaksi.pesanan.metode === 'transfer'
+                          ? `TRANSFER (${hasilTransaksi.pesanan.bank_nama || 'BANK'})`
+                          : 'TUNAI'}
                       </span>
                     </div>
                     <div class="flex justify-between text-slate-600 text-[11px]">
@@ -511,7 +535,7 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                 <label class="block text-[11px] font-bold text-slate-700 mb-1.5">
                   Metode Pembayaran:
                 </label>
-                <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
+                <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200">
                   <button
                     type="button"
                     onClick={() => setMetode('tunai')}
@@ -533,6 +557,17 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                     }`}
                   >
                     QRIS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMetode('transfer')}
+                    class={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                      metode === 'transfer'
+                        ? 'bg-slate-900 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Transfer
                   </button>
                 </div>
               </div>
@@ -598,7 +633,7 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                     </strong>
                   </div>
                 </div>
-              ) : (
+              ) : metode === 'qris' ? (
                 /* Bagian QRIS Dinamis */
                 qrisOutlet ? (
                   <div class="bg-white border border-slate-200 rounded-2xl p-4 text-center shadow-2xs space-y-2">
@@ -660,6 +695,106 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                     </button>
                   </div>
                 )
+              ) : (
+                <div class="space-y-3">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">
+                      Pilih Bank Tujuan Transfer:
+                    </label>
+                    {daftarRekening.length === 0 ? (
+                      <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 space-y-2">
+                        <p class="font-bold">Belum ada rekening bank yang diatur.</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            window.location.hash = '#/metode-pembayaran';
+                          }}
+                          class="underline font-extrabold cursor-pointer"
+                        >
+                          Buka Atur Metode Pembayaran ›
+                        </button>
+                      </div>
+                    ) : (
+                      <div class="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
+                        {daftarRekening.map((r) => {
+                          const aktif = rekeningTerpilihId === r.id;
+                          return (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => setRekeningTerpilihId(r.id)}
+                              class={`flex items-center justify-between p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                                aktif
+                                  ? 'border-slate-900 bg-slate-900/5 ring-1 ring-slate-900'
+                                  : 'border-slate-200 bg-white hover:bg-slate-50'
+                              }`}
+                            >
+                              <div class="flex items-center gap-2.5 min-w-0">
+                                {r.logo_url ? (
+                                  <img src={r.logo_url} alt={r.nama_bank} class="h-10 w-16 object-contain rounded-lg border border-slate-200 bg-white p-1 shrink-0" />
+                                ) : (
+                                  <div class="w-8 h-8 rounded-lg bg-slate-200 text-slate-700 font-black text-[10px] flex items-center justify-center shrink-0">
+                                    {r.nama_bank.slice(0, 3).toUpperCase()}
+                                  </div>
+                                )}
+                                <div class="min-w-0">
+                                  <p class="text-xs font-black text-slate-900 truncate">{r.nama_bank}</p>
+                                  <p class="text-[11px] font-bold text-slate-700 tabular-nums">{r.nomor_rekening}</p>
+                                  <p class="text-[10px] text-slate-500 truncate">a.n. {r.atas_nama}</p>
+                                </div>
+                              </div>
+                              {aktif && (
+                                <span class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">
+                                  Dipilih
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1.5">
+                      Bukti Transfer (Opsional — bisa juga di-upload nanti di Riwayat Transaksi):
+                    </label>
+                    <div class="flex items-center gap-2.5">
+                      <label class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold cursor-pointer transition-colors">
+                        <span>{buktiTransfer ? 'Ganti Foto Bukti' : 'Foto / Upload Bukti'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          class="hidden"
+                          onChange={async (e) => {
+                            const file = (e.target as HTMLInputElement).files?.[0];
+                            if (!file) return;
+                            try {
+                              const dataUrl = await kompresGambarKeDataUrl(file, 720, 0.78);
+                              setBuktiTransfer(dataUrl);
+                            } catch {
+                              alert('Gagal memproses foto bukti transfer');
+                            }
+                          }}
+                        />
+                      </label>
+                      {buktiTransfer && (
+                        <div class="flex items-center gap-2">
+                          <img src={buktiTransfer} alt="Bukti Transfer" class="h-10 w-10 object-cover rounded-lg border border-slate-200" />
+                          <button
+                            type="button"
+                            onClick={() => setBuktiTransfer(null)}
+                            class="text-[11px] font-bold text-rose-600 cursor-pointer"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
 
@@ -687,6 +822,8 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                   ? 'Menyimpan...'
                   : metode === 'tunai'
                   ? `Selesaikan Tunai (${formatRupiah(total)})`
+                  : metode === 'transfer'
+                  ? `Tandai Lunas Transfer (${formatRupiah(total)})`
                   : `Tandai Lunas QRIS (${formatRupiah(total)})`}
               </button>
             </div>

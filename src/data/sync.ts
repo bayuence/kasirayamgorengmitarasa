@@ -55,16 +55,38 @@ export async function prosesOutbox(): Promise<void> {
             delete payloadPesanan.uang_awal_id;
           }
           delete payloadPesanan.kode_transaksi;
-
-          let { error } = await supabase.from('pesanan').upsert(payloadPesanan);
-          // Jika kolom outlet_id belum ada di Supabase, coba tanpa outlet_id
-          if (error && error.message && error.message.includes('outlet_id')) {
-            const { outlet_id: _, ...tanpaOutlet } = payloadPesanan;
-            const resUlang = await supabase.from('pesanan').upsert(tanpaOutlet);
-            error = resUlang.error;
+          delete payloadPesanan.bank_nama;
+          delete payloadPesanan.bank_rekening;
+          delete payloadPesanan.bank_atas_nama;
+          delete payloadPesanan.bukti_transfer;
+          if (payloadPesanan.metode === 'transfer') {
+            payloadPesanan.metode = 'qris';
           }
-          if (!error) sukses = true;
-          else console.warn('Gagal upsert pesanan ke server:', error);
+
+          // Jika pesanan sudah dihapus secara lokal, jangan kirim ulang ke server (aman untuk data toko)
+          const masihAdaLokal = await db.get('pesanan', payloadPesanan.id);
+          if (!masihAdaLokal) {
+            sukses = true;
+          } else {
+            let { error } = await supabase.from('pesanan').upsert(payloadPesanan);
+            // Jika kolom outlet_id belum ada di Supabase, coba tanpa outlet_id
+            if (error && error.message && error.message.includes('outlet_id')) {
+              const { outlet_id: _, ...tanpaOutlet } = payloadPesanan;
+              const resUlang = await supabase.from('pesanan').upsert(tanpaOutlet);
+              error = resUlang.error;
+            }
+            // Jika bentrok nomor antrean antar perangkat (23505), beri sufiks unik pada kode_perangkat
+            if (error && error.code === '23505') {
+              const payloadUnik = {
+                ...payloadPesanan,
+                kode_perangkat: `${payloadPesanan.kode_perangkat || 'A'}-${String(payloadPesanan.id).slice(0, 4)}`,
+              };
+              const resUlang = await supabase.from('pesanan').upsert(payloadUnik);
+              error = resUlang.error;
+            }
+            if (!error) sukses = true;
+            else console.warn('Gagal upsert pesanan ke server:', error);
+          }
         } else if (item.tabel === 'item_pesanan') {
           let payloadItem = { ...item.data };
           let { error } = await supabase.from('item_pesanan').upsert(payloadItem);
@@ -93,9 +115,33 @@ export async function prosesOutbox(): Promise<void> {
           if (!error) sukses = true;
           else console.warn('Gagal hapus pesanan dari cloud:', error);
         } else if ((item.tabel as any) === 'pengeluaran') {
-          const { error } = await supabase.from('pengeluaran').upsert(item.data);
-          if (!error) sukses = true;
-          else console.warn('Gagal upsert pengeluaran ke server:', error);
+          const payloadPengeluaran = { ...item.data };
+          const masihAdaLokal = await db.get('pengeluaran', payloadPengeluaran.id);
+          if (!masihAdaLokal) {
+            sukses = true;
+          } else {
+            delete payloadPengeluaran.diubah_pada;
+            delete payloadPengeluaran.kasir_id;
+            if (!payloadPengeluaran.dibuat_pada) {
+              payloadPengeluaran.dibuat_pada = payloadPengeluaran.waktu || new Date().toISOString();
+            }
+            let error: any = null;
+            for (let attempt = 0; attempt < 5; attempt++) {
+              const res = await supabase.from('pengeluaran').upsert(payloadPengeluaran);
+              error = res.error;
+              if (!error) break;
+              if (error.code === 'PGRST204' && error.message) {
+                const m = error.message.match(/Could not find the '([^']+)' column/);
+                if (m && m[1] && m[1] in payloadPengeluaran) {
+                  delete payloadPengeluaran[m[1]];
+                  continue;
+                }
+              }
+              break;
+            }
+            if (!error) sukses = true;
+            else console.warn('Gagal upsert pengeluaran ke server:', error);
+          }
         } else if ((item.tabel as any) === 'hapus_pengeluaran') {
           const { error } = await supabase.from('pengeluaran').delete().eq('id', item.data.id);
           if (!error) sukses = true;
