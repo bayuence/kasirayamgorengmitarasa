@@ -1,4 +1,35 @@
-import { getSupabasePresensi } from './supabase.js';
+const PRESENSI_BRIDGE_URL =
+  import.meta.env.VITE_PRESENSI_BRIDGE_URL || 'https://kantor.donattour.com/api/presensi-bridge';
+const PRESENSI_BRIDGE_SECRET =
+  import.meta.env.VITE_PRESENSI_BRIDGE_SECRET || 'donattour-bridge-2026-rahasia';
+
+async function queryPresensiBridge<T = any>(sql: string, params: unknown[] = []): Promise<T[]> {
+  const baseUrl = PRESENSI_BRIDGE_URL.replace(/\/+$/, '');
+  const res = await fetch(`${baseUrl}/query`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${PRESENSI_BRIDGE_SECRET}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sql,
+      params,
+      mode: 'select',
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} dari Presensi Bridge`);
+  }
+
+  const json = await res.json();
+  if (!json?.ok) {
+    throw new Error(json?.message || json?.error || 'Query Presensi Bridge gagal');
+  }
+
+  return Array.isArray(json.rows) ? (json.rows as T[]) : [];
+}
 
 export interface KaryawanPresensi {
   id: string;
@@ -30,23 +61,16 @@ export function normalisasiTanggalLahir(input: string): string {
 }
 
 /**
- * Ambil daftar semua karyawan aktif dari proyek Presensi Donattour (ringan untuk autocomplete)
+ * Ambil daftar semua karyawan aktif dari database donattou_hadir via HTTPS Bridge
  */
 export async function muatDaftarKaryawan(): Promise<KaryawanPresensi[]> {
   try {
-    const supabase = await getSupabasePresensi();
-    const { data, error } = await supabase
-      .from('User')
-      .select('id, name, dob, role')
-      .order('name', { ascending: true });
-
-    if (error) {
-      console.warn('Gagal memuat daftar karyawan dari Presensi Donattour:', error);
-      return [];
-    }
-    return (data as KaryawanPresensi[]) || [];
+    const rows = await queryPresensiBridge<KaryawanPresensi>(
+      'SELECT `id`, `name`, `dob`, `role`, `divisionId` FROM `user` ORDER BY `name` ASC',
+    );
+    return rows;
   } catch (err) {
-    console.warn('Kesalahan koneksi Presensi Donattour:', err);
+    console.warn('Gagal memuat daftar karyawan dari Presensi Bridge:', err);
     return [];
   }
 }
@@ -67,22 +91,19 @@ export async function verifikasiKaryawan(
       return { sukses: false, pesan: 'Nama dan tanggal lahir wajib diisi.' };
     }
 
-    const supabase = await getSupabasePresensi();
-    const { data, error } = await supabase
-      .from('User')
-      .select('id, name, dob, role, photo, divisionId, Division:divisionId(id, name)')
-      .ilike('name', namaBersih);
+    const rows = await queryPresensiBridge<any>(
+      'SELECT u.`id`, u.`name`, u.`dob`, u.`role`, u.`photo`, u.`divisionId`, d.`name` AS `divisionName` ' +
+        'FROM `user` u LEFT JOIN `division` d ON u.`divisionId` = d.`id` ' +
+        'WHERE LOWER(TRIM(u.`name`)) = LOWER(?)',
+      [namaBersih],
+    );
 
-    if (error) {
-      return { sukses: false, pesan: `Gagal verifikasi: ${error.message}` };
-    }
-
-    if (!data || data.length === 0) {
+    if (!rows || rows.length === 0) {
       return { sukses: false, pesan: `Karyawan dengan nama "${namaBersih}" tidak ditemukan.` };
     }
 
     // Cocokkan tanggal lahir
-    const match: any = data.find((k: any) => k.dob === dobBersih);
+    const match = rows.find((k: any) => k.dob === dobBersih);
     if (!match) {
       return { sukses: false, pesan: 'Tanggal lahir tidak sesuai.' };
     }
@@ -96,7 +117,7 @@ export async function verifikasiKaryawan(
         role: match.role || 'Karyawan',
         photo: match.photo || null,
         divisionId: match.divisionId || null,
-        divisionName: match.Division?.name || 'Operasional',
+        divisionName: match.divisionName || 'Operasional',
       },
     };
   } catch (err: any) {
@@ -112,19 +133,17 @@ export async function verifikasiKaryawan(
  */
 export async function muatProfilKaryawanLengkap(userIdOrName: string): Promise<KaryawanPresensi | null> {
   try {
-    const supabase = await getSupabasePresensi();
-    const query = supabase
-      .from('User')
-      .select('id, name, dob, role, photo, divisionId, Division:divisionId(id, name)');
-
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userIdOrName);
-    const { data, error } = isUuid
-      ? await query.eq('id', userIdOrName).maybeSingle()
-      : await query.ilike('name', userIdOrName).limit(1).maybeSingle();
+    const sql = isUuid
+      ? 'SELECT u.`id`, u.`name`, u.`dob`, u.`role`, u.`photo`, u.`divisionId`, d.`name` AS `divisionName` ' +
+        'FROM `user` u LEFT JOIN `division` d ON u.`divisionId` = d.`id` WHERE u.`id` = ? LIMIT 1'
+      : 'SELECT u.`id`, u.`name`, u.`dob`, u.`role`, u.`photo`, u.`divisionId`, d.`name` AS `divisionName` ' +
+        'FROM `user` u LEFT JOIN `division` d ON u.`divisionId` = d.`id` WHERE LOWER(TRIM(u.`name`)) = LOWER(?) LIMIT 1';
 
-    if (error || !data) return null;
+    const rows = await queryPresensiBridge<any>(sql, [userIdOrName.trim()]);
+    if (!rows || rows.length === 0) return null;
 
-    const row: any = data;
+    const row = rows[0];
     return {
       id: row.id,
       name: row.name,
@@ -132,7 +151,7 @@ export async function muatProfilKaryawanLengkap(userIdOrName: string): Promise<K
       role: row.role || 'Karyawan',
       photo: row.photo || null,
       divisionId: row.divisionId || null,
-      divisionName: row.Division?.name || 'Operasional',
+      divisionName: row.divisionName || 'Operasional',
     };
   } catch (err) {
     console.warn('Gagal memuat profil karyawan lengkap:', err);
@@ -150,23 +169,16 @@ export interface LokasiPresensi {
 }
 
 /**
- * Muat daftar seluruh cabang/lokasi yang terdaftar di Presensi Donattour
+ * Muat daftar seluruh cabang/lokasi yang terdaftar di database donattou_hadir
  */
 export async function muatDaftarLokasiPresensi(): Promise<LokasiPresensi[]> {
   try {
-    const supabase = await getSupabasePresensi();
-    const { data, error } = await supabase
-      .from('Location')
-      .select('id, name, latitude, longitude, radius, createdAt')
-      .order('name', { ascending: true });
-
-    if (error) {
-      console.warn('Gagal memuat lokasi dari Presensi Donattour:', error);
-      return [];
-    }
-    return (data as LokasiPresensi[]) || [];
+    const rows = await queryPresensiBridge<LokasiPresensi>(
+      'SELECT `id`, `name`, `latitude`, `longitude`, `radiusMeters` AS `radius`, `createdAt` FROM `location` ORDER BY `name` ASC',
+    );
+    return rows;
   } catch (err) {
-    console.warn('Kesalahan saat koneksi ke tabel Location Presensi:', err);
+    console.warn('Gagal memuat lokasi dari Presensi Bridge:', err);
     return [];
   }
 }
