@@ -1215,7 +1215,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           </div>
           <input
             type="text"
-            placeholder="Atas nama siapa? (opsional)"
+            placeholder="Nama pemesan / Member / Kode Voucher (opsional)"
             value={namaPemesanSignal.value}
             onInput={(e) => { namaPemesanSignal.value = (e.target as HTMLInputElement).value; }}
             class="w-full px-2.5 py-1.5 bg-slate-50 focus:bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-900"
