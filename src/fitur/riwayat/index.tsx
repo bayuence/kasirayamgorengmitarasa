@@ -269,6 +269,36 @@ export function LayarRiwayat() {
                           </span>
                         ) : null;
                       })()}
+                      {(item.pesanan.catatan?.includes('[MEMBER]') || item.pesanan.catatan?.includes('Member:')) && (
+                        <span
+                          style={{
+                            fontSize: '0.6875rem',
+                            fontWeight: 700,
+                            color: '#047857',
+                            background: '#ecfdf5',
+                            border: '1px solid #a7f3d0',
+                            padding: '1px 6px',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          MEMBER
+                        </span>
+                      )}
+                      {item.pesanan.catatan?.includes('Voucher:') && (
+                        <span
+                          style={{
+                            fontSize: '0.6875rem',
+                            fontWeight: 700,
+                            color: '#4338ca',
+                            background: '#eef2ff',
+                            border: '1px solid #c7d2fe',
+                            padding: '1px 6px',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          VOUCHER
+                        </span>
+                      )}
                       {isBatal && (
                         <span
                           style={{

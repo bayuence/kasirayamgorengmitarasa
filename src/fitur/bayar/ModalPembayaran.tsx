@@ -347,12 +347,19 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                   </div>
 
                   <div class="pt-1 space-y-1">
-                    {hasilTransaksi.pesanan.catatan && (
-                      <div class="flex justify-between text-slate-800 text-[11px] pb-1 border-b border-dashed border-slate-200">
-                        <span>Catatan:</span>
-                        <strong class="font-bold text-right">{hasilTransaksi.pesanan.catatan}</strong>
-                      </div>
-                    )}
+                    {(() => {
+                      const catatanSaja = (hasilTransaksi.pesanan.catatan || '')
+                        .split(' • ')
+                        .filter((p) => p && !p.startsWith('a.n. '))
+                        .join(' • ');
+                      if (!catatanSaja) return null;
+                      return (
+                        <div class="flex justify-between text-slate-800 text-[11px] pb-1 border-b border-dashed border-slate-200">
+                          <span>Catatan:</span>
+                          <strong class="font-bold text-right">{catatanSaja}</strong>
+                        </div>
+                      );
+                    })()}
                     <div class="flex justify-between text-slate-700 font-bold">
                       <span>Total Tagihan:</span>
                       <strong class="font-black text-slate-900 text-sm tabular-nums">
