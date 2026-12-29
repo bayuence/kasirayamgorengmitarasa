@@ -1,4 +1,5 @@
 import { signal, computed } from '@preact/signals';
+import type { MemberKantor, RewardMemberKantor, VoucherKantor } from '../data/kantor-api.js';
 
 export interface ItemKeranjang {
   produkId: string;
@@ -13,6 +14,9 @@ export interface ItemKeranjang {
 // Jenis pesanan wajib dipilih kasir (null sebelum dipilih)
 export const jenisPesananSignal = signal<'makan_di_tempat' | 'bawa_pulang' | null>(null);
 export const namaPemesanSignal = signal<string>('');
+export const memberAktifSignal = signal<MemberKantor | null>(null);
+export const rewardMemberSignal = signal<RewardMemberKantor[]>([]);
+export const voucherAktifSignal = signal<VoucherKantor | null>(null);
 export const catatanPesananSignal = signal<string>('');
 export const itemKeranjangSignal = signal<ItemKeranjang[]>([]);
 export const itemTerakhirDihapusSignal = signal<{
@@ -82,6 +86,9 @@ export function resetKeranjang() {
   itemKeranjangSignal.value = [];
   catatanPesananSignal.value = '';
   namaPemesanSignal.value = '';
+  memberAktifSignal.value = null;
+  rewardMemberSignal.value = [];
+  voucherAktifSignal.value = null;
   jenisPesananSignal.value = null;
   itemTerakhirDihapusSignal.value = null;
 }

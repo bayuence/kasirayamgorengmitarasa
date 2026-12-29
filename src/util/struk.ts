@@ -80,15 +80,12 @@ export function formatTeksStruk(
       ? it.nama_produk.split(' - ').slice(1).join(' - ')
       : it.nama_produk;
 
-    const kiri = `${it.qty}x ${namaMenu}`;
+    const hargaSatuan = new Intl.NumberFormat('id-ID').format(it.harga_satuan + totalTambahan);
+    const kiri = `${it.qty}x ${hargaSatuan}`;
     const kanan = formatRupiah(subtotal).replace(/\u00A0/g, ' ');
-    if (kiri.length + 1 + kanan.length <= 32) {
-      const spasi = ' '.repeat(32 - kiri.length - kanan.length);
-      lines.push(`${kiri}${spasi}${kanan}`);
-    } else {
-      lines.push(kiri);
-      lines.push(' '.repeat(Math.max(0, 32 - kanan.length)) + kanan);
-    }
+    const spasi = ' '.repeat(Math.max(1, 32 - kiri.length - kanan.length));
+    lines.push(namaMenu);
+    lines.push(`${kiri}${spasi}${kanan}`);
 
     for (const t of it.tambahan) {
       lines.push(` +${t.nama} (${formatRupiah(t.harga)})`);

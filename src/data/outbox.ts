@@ -1,4 +1,5 @@
 import { getLocalDB, type PesananItem, type ItemPesananDetail, type OutboxItem } from './db.js';
+import { batalkanSinkronKantor } from './kantor-api.js';
 import { sessionSignal, getNamaKasirAktif } from '../state/sesi.js';
 import { pendingOutboxCountSignal } from '../state/sinkron.js';
 import { outletAktifSignal } from './outlet.js';
@@ -254,7 +255,8 @@ export async function hapusPesananPermanen(pesananId: string): Promise<void> {
   const db = await getLocalDB();
   const waktuISO = new Date().toISOString();
 
-  // 1. Ambil item-item pesanan untuk dihapus
+  // 1. Ambil pesanan & item-item pesanan untuk dihapus
+  const pesananLama = await db.get('pesanan', pesananId);
   const items = await db.getAllFromIndex('item_pesanan', 'by-pesanan', pesananId);
 
   // 2. Transaksi penghapusan lokal dari IndexedDB + bersihkan antrean outbox lama untuk pesanan ini
@@ -293,6 +295,12 @@ export async function hapusPesananPermanen(pesananId: string): Promise<void> {
 
   // 4. Jika sedang online, langsung hapus dari Supabase dan bersihkan outboxHapus jika sukses
   if (typeof navigator !== 'undefined' && navigator.onLine) {
+    if (pesananLama) {
+      const ref =
+        pesananLama.kode_transaksi ||
+        formatNomorAntrean(pesananLama.kode_perangkat, pesananLama.nomor);
+      batalkanSinkronKantor(ref, pesananLama.catatan).catch(() => {});
+    }
     try {
       const supabase = await getSupabase();
       await supabase.from('item_pesanan').delete().eq('pesanan_id', pesananId);

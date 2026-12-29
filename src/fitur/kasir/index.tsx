@@ -2,6 +2,7 @@ import { useState, useEffect } from 'preact/hooks';
 import { muatMenuLokal, sinkronkanMenuDariSupabase } from '../../data/menu.js';
 import { muatSemuaOutlet, pilihOutletAktif, outletAktifSignal } from '../../data/outlet.js';
 import type { ProdukItem, TambahanItem, KategoriItem, OutletItem } from '../../data/db.js';
+import { cekMemberKantor, cekVoucherKantor } from '../../data/kantor-api.js';
 import { formatRupiah } from '../../util/rupiah.js';
 import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
 import { ModalPilihKasir } from '../../komponen/ModalPilihKasir.js';
@@ -12,6 +13,9 @@ import {
   catatanPesananSignal,
   jenisPesananSignal,
   namaPemesanSignal,
+  memberAktifSignal,
+  rewardMemberSignal,
+  voucherAktifSignal,
   setJenisPesanan,
   setCatatanItem,
   hapusItem,
@@ -56,6 +60,37 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
   const [bukaCatatan, setBukaCatatan] = useState(false);
   const [bukaRincian, setBukaRincian] = useState(false);
   const [bukaModalBayar, setBukaModalBayar] = useState(bukaBayarAwal);
+  const [sedangCekKantor, setSedangCekKantor] = useState(false);
+  const [pesanCekKantor, setPesanCekKantor] = useState('');
+
+  const handleCekMemberAtauVoucher = async () => {
+    const q = namaPemesanSignal.value.trim();
+    if (!q) return;
+    setSedangCekKantor(true);
+    setPesanCekKantor('');
+    try {
+      // 1. Jika tidak ada spasi & panjang >= 3, cek Voucher dulu
+      if (!/\s/.test(q) && q.length >= 3) {
+        const resV = await cekVoucherKantor(q, totalHargaSignal.value);
+        if (resV.ok && resV.voucher) {
+          voucherAktifSignal.value = resV.voucher;
+          setPesanCekKantor(`Voucher ${resV.voucher.code} aktif (-${formatRupiah(resV.voucher.discount_amount)})`);
+          return;
+        }
+      }
+      // 2. Cek Member (nama atau no HP)
+      const resM = await cekMemberKantor(q);
+      if (resM.ok && resM.member) {
+        memberAktifSignal.value = resM.member;
+        rewardMemberSignal.value = resM.rewards || [];
+        setPesanCekKantor('');
+        return;
+      }
+      setPesanCekKantor('Tidak terdaftar sebagai Member/Voucher — dicatat sebagai nama pemesan.');
+    } finally {
+      setSedangCekKantor(false);
+    }
+  };
 
   // Pop-up Ganti Cabang
   const [bukaModalCabang, setBukaModalCabang] = useState(false);
@@ -1213,13 +1248,84 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
               );
             })}
           </div>
-          <input
-            type="text"
-            placeholder="Nama pemesan / Member / Kode Voucher (opsional)"
-            value={namaPemesanSignal.value}
-            onInput={(e) => { namaPemesanSignal.value = (e.target as HTMLInputElement).value; }}
-            class="w-full px-2.5 py-1.5 bg-slate-50 focus:bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-900"
-          />
+          <div class="flex items-center gap-1.5">
+            <input
+              type="text"
+              placeholder="Nama pemesan / Member / Kode Voucher (opsional)"
+              value={namaPemesanSignal.value}
+              onInput={(e) => { namaPemesanSignal.value = (e.target as HTMLInputElement).value; }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleCekMemberAtauVoucher();
+                }
+              }}
+              class="flex-1 min-w-0 px-2.5 py-1.5 bg-slate-50 focus:bg-white border border-slate-200 rounded-lg text-[11px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-slate-900"
+            />
+            <button
+              type="button"
+              disabled={sedangCekKantor || !namaPemesanSignal.value.trim()}
+              onClick={handleCekMemberAtauVoucher}
+              class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-[11px] font-bold cursor-pointer shrink-0 transition-colors"
+            >
+              {sedangCekKantor ? '...' : 'Cek'}
+            </button>
+          </div>
+          {pesanCekKantor && (
+            <p class="text-[10px] text-slate-500 leading-tight">{pesanCekKantor}</p>
+          )}
+          {memberAktifSignal.value && (
+            <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[10.5px] space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <strong class="text-emerald-900 block truncate">
+                    Member: {memberAktifSignal.value.name} ({memberAktifSignal.value.phone})
+                  </strong>
+                  <span class="text-emerald-700">
+                    {memberAktifSignal.value.total_visits || 0}x kunjungan · {formatRupiah(memberAktifSignal.value.total_spent || 0)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    memberAktifSignal.value = null;
+                    rewardMemberSignal.value = [];
+                  }}
+                  class="text-rose-600 font-bold cursor-pointer px-1"
+                >
+                  ✕
+                </button>
+              </div>
+              {rewardMemberSignal.value.filter((r) => r.eligible).length > 0 && (
+                <div class="pt-1 border-t border-emerald-200/70 text-emerald-900 font-bold">
+                  🎁 Reward Eligible:{' '}
+                  {rewardMemberSignal.value
+                    .filter((r) => r.eligible)
+                    .map((r) => r.reward_name)
+                    .join(', ')}
+                </div>
+              )}
+            </div>
+          )}
+          {voucherAktifSignal.value && (
+            <div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-[10.5px] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-indigo-900 block truncate">
+                  Voucher: {voucherAktifSignal.value.code} ({voucherAktifSignal.value.name})
+                </strong>
+                <span class="text-indigo-700 font-bold">
+                  Potongan: -{formatRupiah(voucherAktifSignal.value.discount_amount)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => { voucherAktifSignal.value = null; }}
+                class="text-rose-600 font-bold cursor-pointer px-1"
+              >
+                ✕
+              </button>
+            </div>
+          )}
         </div>
 
         <div class="flex-1 overflow-y-auto p-3 space-y-2">
@@ -1272,9 +1378,16 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
         <div class="p-3.5 border-t border-slate-200 bg-slate-50 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-600">Total Tagihan</span>
-            <span class="text-base font-black text-slate-900 tabular-nums">
-              {formatRupiah(totalHargaSignal.value)}
-            </span>
+            <div class="text-right">
+              {voucherAktifSignal.value && (
+                <span class="text-[11px] text-slate-400 line-through mr-1.5 tabular-nums">
+                  {formatRupiah(totalHargaSignal.value)}
+                </span>
+              )}
+              <span class="text-base font-black text-slate-900 tabular-nums">
+                {formatRupiah(voucherAktifSignal.value ? voucherAktifSignal.value.final_total : totalHargaSignal.value)}
+              </span>
+            </div>
           </div>
           <button
             type="button"

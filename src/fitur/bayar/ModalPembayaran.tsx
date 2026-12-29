@@ -7,6 +7,8 @@ import {
 import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import {
   totalHargaSignal,
+  memberAktifSignal,
+  voucherAktifSignal,
   totalQtySignal,
   itemKeranjangSignal,
   jenisPesananSignal,
@@ -16,6 +18,7 @@ import {
 } from '../../state/keranjang.js';
 import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
 import { simpanTransaksiBaru, type HasilTransaksi } from '../../data/outbox.js';
+import { kirimTransaksiMemberKantor, redeemVoucherKantor } from '../../data/kantor-api.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
 import { cetakStrukBluetooth, printerTerhubungSignal } from '../../util/printer.js';
 import {
@@ -43,7 +46,10 @@ interface ModalPembayaranProps {
 export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
   if (!isOpen) return null;
 
-  const total = totalHargaSignal.value;
+  const subtotalKeranjang = totalHargaSignal.value;
+  const voucherAktif = voucherAktifSignal.value;
+  const memberAktif = memberAktifSignal.value;
+  const total = voucherAktif ? voucherAktif.final_total : subtotalKeranjang;
   const totalQty = totalQtySignal.value;
   const items = itemKeranjangSignal.value;
   const jenis = jenisPesananSignal.value || 'makan_di_tempat';
@@ -154,11 +160,37 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
         bayar: nominalBayar,
         kembalian,
         catatan: [
-          namaPemesan ? `a.n. ${namaPemesan}` : '',
+          memberAktif ? `a.n. ${memberAktif.name} [MEMBER]` : namaPemesan ? `a.n. ${namaPemesan}` : '',
+          voucherAktif ? `Voucher: ${voucherAktif.code} (-Rp ${voucherAktif.discount_amount.toLocaleString('id-ID')})` : '',
           catatan,
         ].filter(Boolean).join(' • ') || undefined,
         items: payloadItems,
       });
+
+      // Sinkronisasi non-blocking ke API Membership & Voucher Kantor Donattour
+      const ringkasanItem = payloadItems.map((i) => `${i.qty}x ${i.namaProduk}`).join(', ');
+      if (memberAktif?.phone) {
+        kirimTransaksiMemberKantor({
+          phone: memberAktif.phone,
+          name: memberAktif.name,
+          order_ref: res.kodeTransaksi || res.nomorAntreanFormatted,
+          amount: total,
+          notes: ringkasanItem,
+        }).then((r) => {
+          if (!r.ok) console.warn('Peringatan sinkronisasi Member Kantor:', r.error);
+        });
+      }
+      if (voucherAktif?.code) {
+        redeemVoucherKantor({
+          code: voucherAktif.code,
+          order_ref: res.kodeTransaksi || res.nomorAntreanFormatted,
+          customer_name: memberAktif?.name || namaPemesan || '',
+          member_phone: memberAktif?.phone || '',
+          subtotal: subtotalKeranjang,
+        }).then((r) => {
+          if (!r.ok) console.warn('Peringatan redeem Voucher Kantor:', r.error);
+        });
+      }
 
       setHasilTransaksi(res);
       resetKeranjang();
@@ -261,6 +293,13 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
                 {/* Nomor Antrean Jumbo Khas Restoran Cepat Saji (Format Kertas Thermal) */}
                 <div class="bg-white rounded-2xl border border-slate-300/80 p-4 my-2.5 shadow-sm font-mono text-slate-900 text-xs leading-tight relative overflow-hidden">
                   <div class="text-center pb-2 mb-2 border-b border-dashed border-slate-300">
+                    {hasilTransaksi.pesanan.catatan?.includes('a.n. ') && (
+                      <p class="text-[11px] font-sans font-black text-slate-900 uppercase tracking-wide mb-1">
+                        {hasilTransaksi.pesanan.catatan
+                          .split(' • ')
+                          .find((p) => p.startsWith('a.n. '))}
+                      </p>
+                    )}
                     <span class="text-[10px] font-sans font-bold text-slate-500 uppercase tracking-wider block">
                       Nomor Antrean
                     </span>

@@ -483,7 +483,7 @@ export function LayarRiwayat() {
                     <div style={{ fontSize: '0.875rem', fontWeight: 600 }}>
                       {it.qty}x {it.nama_produk}
                     </div>
-                    {it.tambahan.map((t) => (
+                    {(Array.isArray(it.tambahan) ? it.tambahan : []).map((t) => (
                       <div key={t.nama} style={{ fontSize: '0.75rem', color: 'var(--muted)' }}>
                         + {t.nama} ({formatRupiah(t.harga)})
                       </div>

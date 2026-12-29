@@ -44,7 +44,22 @@ export async function sinkronkanPesananDariSupabase(tanggalFilter?: string): Pro
 
     if (itemsList && itemsList.length > 0) {
       for (const item of itemsList) {
-        await tx.objectStore('item_pesanan').put(item as ItemPesananDetail);
+        const parsedTambahan =
+          typeof (item as any).tambahan === 'string'
+            ? (() => {
+                try {
+                  return JSON.parse((item as any).tambahan);
+                } catch {
+                  return [];
+                }
+              })()
+            : Array.isArray((item as any).tambahan)
+            ? (item as any).tambahan
+            : [];
+        await tx.objectStore('item_pesanan').put({
+          ...(item as ItemPesananDetail),
+          tambahan: parsedTambahan,
+        });
       }
     }
 
