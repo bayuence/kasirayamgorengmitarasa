@@ -125,6 +125,16 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
     return () => clearTimeout(timer);
   }, [namaPemesanSignal.value]);
 
+  // Hitung ulang diskon pegawai / voucher otomatis saat isi keranjang berubah
+  useEffect(() => {
+    if (!diskonPegawaiSignal.value && !voucherAktifSignal.value) return;
+    if (totalHargaSignal.value <= 0) return;
+    const timer = setTimeout(() => {
+      handleCekMemberAtauVoucher();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [totalHargaSignal.value]);
+
   // Pop-up Ganti Cabang
   const [bukaModalCabang, setBukaModalCabang] = useState(false);
   const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);

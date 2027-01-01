@@ -209,13 +209,15 @@ export async function cekDiskonPegawaiKantor(
     if (!res.ok || !json?.ok || !json?.employee || !json?.discount_rule) {
       return { ok: false, error: json?.error || json?.message || `HTTP ${res.status}` };
     }
+    const discAmt = Number(json.discount_amount || 0);
+    const calcFinal = Math.max(0, subtotal - discAmt);
     return {
       ok: true,
       diskon: {
         employee: json.employee,
         discount_rule: json.discount_rule,
-        discount_amount: Number(json.discount_amount || 0),
-        final_total: Number(json.final_total ?? subtotal),
+        discount_amount: discAmt,
+        final_total: json.final_total != null && (discAmt > 0 || Number(json.final_total) > 0) ? Number(json.final_total) : calcFinal,
       },
     };
   } catch (err: any) {

@@ -735,6 +735,17 @@ export function LayarLaporan() {
                     </strong>
                   </div>
                   <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Diskon Pegawai:</span>
+                    <strong class="font-bold text-amber-300 tabular-nums">
+                      -{formatRupiah(
+                        aktif.daftarPesanan.reduce((sum, d) => {
+                          const m = d.pesanan.catatan?.match(/Diskon Pegawai:.*?-Rp\s*([\d.]+)/);
+                          return sum + (m ? Number(m[1].replace(/\./g, '')) : 0);
+                        }, 0),
+                      )}
+                    </strong>
+                  </div>
+                  <div class="flex items-center justify-between">
                     <span class="text-slate-400">Laba Keuntungan:</span>
                     <strong class="font-black text-emerald-400 tabular-nums">{formatRupiah(aktif.labaBersih)}</strong>
                   </div>

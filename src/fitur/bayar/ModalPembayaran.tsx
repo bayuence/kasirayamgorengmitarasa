@@ -178,7 +178,12 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
             ? `a.n. ${namaPemesan}`
             : '',
           diskonPegawai
-            ? `Diskon Pegawai: ${diskonPegawai.discount_rule.name} (-Rp ${diskonPegawai.discount_amount.toLocaleString('id-ID')})`
+            ? `Diskon Pegawai: ${diskonPegawai.discount_rule.name}${
+                diskonPegawai.discount_rule.discount_type === 'percent' ||
+                diskonPegawai.discount_rule.discount_type === 'persen'
+                  ? ` ${diskonPegawai.discount_rule.discount_value}%`
+                  : ''
+              } (-Rp ${diskonPegawai.discount_amount.toLocaleString('id-ID')})`
             : '',
           voucherAktif ? `Voucher: ${voucherAktif.code} (-Rp ${voucherAktif.discount_amount.toLocaleString('id-ID')})` : '',
           catatan,

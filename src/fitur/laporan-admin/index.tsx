@@ -470,10 +470,32 @@ export function LayarLaporanAdmin() {
                         {totalOmzet > 0 ? Math.round((totalQris / totalOmzet) * 100) : 0}% ({formatRupiah(totalQris)})
                       </strong>
                     </div>
-                    <div class="flex justify-between items-center py-1">
+                    <div class="flex justify-between items-center py-1 border-b border-slate-50">
                       <span class="text-slate-600">Porsi Pembayaran Transfer Bank</span>
                       <strong class="font-bold text-sky-700">
                         {totalOmzet > 0 ? Math.round((totalTransfer / totalOmzet) * 100) : 0}% ({formatRupiah(totalTransfer)})
+                      </strong>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-slate-50">
+                      <span class="text-slate-600">Total Potongan Voucher</span>
+                      <strong class="font-bold text-indigo-700">
+                        -{formatRupiah(
+                          pesananSelesai.reduce((sum, p) => {
+                            const m = p.catatan?.match(/Voucher:.*?-Rp\s*([\d.]+)/);
+                            return sum + (m ? Number(m[1].replace(/\./g, '')) : 0);
+                          }, 0),
+                        )}
+                      </strong>
+                    </div>
+                    <div class="flex justify-between items-center py-1">
+                      <span class="text-slate-600">Total Diskon Pegawai</span>
+                      <strong class="font-bold text-amber-700">
+                        -{formatRupiah(
+                          pesananSelesai.reduce((sum, p) => {
+                            const m = p.catatan?.match(/Diskon Pegawai:.*?-Rp\s*([\d.]+)/);
+                            return sum + (m ? Number(m[1].replace(/\./g, '')) : 0);
+                          }, 0),
+                        )}
                       </strong>
                     </div>
                   </div>
