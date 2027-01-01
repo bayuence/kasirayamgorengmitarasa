@@ -8,6 +8,7 @@ import { formatRupiah, formatRibuan, parseRibuan } from '../../util/rupiah.js';
 import {
   totalHargaSignal,
   memberAktifSignal,
+  pegawaiAktifSignal,
   voucherAktifSignal,
   totalQtySignal,
   itemKeranjangSignal,
@@ -49,6 +50,7 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
   const subtotalKeranjang = totalHargaSignal.value;
   const voucherAktif = voucherAktifSignal.value;
   const memberAktif = memberAktifSignal.value;
+  const pegawaiAktif = pegawaiAktifSignal.value;
   const total = voucherAktif ? voucherAktif.final_total : subtotalKeranjang;
   const totalQty = totalQtySignal.value;
   const items = itemKeranjangSignal.value;
@@ -160,7 +162,13 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
         bayar: nominalBayar,
         kembalian,
         catatan: [
-          memberAktif ? `a.n. ${memberAktif.name} [MEMBER]` : namaPemesan ? `a.n. ${namaPemesan}` : '',
+          pegawaiAktif
+            ? `a.n. ${pegawaiAktif.name} [PEGAWAI]`
+            : memberAktif
+            ? `a.n. ${memberAktif.name} [MEMBER]`
+            : namaPemesan
+            ? `a.n. ${namaPemesan}`
+            : '',
           voucherAktif ? `Voucher: ${voucherAktif.code} (-Rp ${voucherAktif.discount_amount.toLocaleString('id-ID')})` : '',
           catatan,
         ].filter(Boolean).join(' • ') || undefined,

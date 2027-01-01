@@ -36,6 +36,7 @@ export interface KaryawanPresensi {
   name: string;
   dob: string;
   role: string;
+  phone?: string | null;
   photo?: string | null;
   divisionId?: string | null;
   divisionName?: string | null;
@@ -66,12 +67,29 @@ export function normalisasiTanggalLahir(input: string): string {
 export async function muatDaftarKaryawan(): Promise<KaryawanPresensi[]> {
   try {
     const rows = await queryPresensiBridge<KaryawanPresensi>(
-      'SELECT `id`, `name`, `dob`, `role`, `divisionId` FROM `user` ORDER BY `name` ASC',
+      'SELECT `id`, `name`, `dob`, `role`, `divisionId`, `phone` FROM `user` ORDER BY `name` ASC',
     );
     return rows;
   } catch (err) {
     console.warn('Gagal memuat daftar karyawan dari Presensi Bridge:', err);
     return [];
+  }
+}
+
+/**
+ * Cari pegawai aktif berdasarkan nomor telepon (`phone`) di database donattou_hadir
+ */
+export async function cekPegawaiByPhone(phone: string): Promise<KaryawanPresensi | null> {
+  const clean = phone.replace(/\D/g, '');
+  if (clean.length < 8) return null;
+  try {
+    const rows = await queryPresensiBridge<KaryawanPresensi>(
+      'SELECT `id`, `name`, `dob`, `role`, `divisionId`, `phone` FROM `user` WHERE `phone` = ? LIMIT 1',
+      [clean],
+    );
+    return rows[0] || null;
+  } catch {
+    return null;
   }
 }
 

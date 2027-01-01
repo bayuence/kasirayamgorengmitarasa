@@ -3,6 +3,7 @@ import { muatMenuLokal, sinkronkanMenuDariSupabase } from '../../data/menu.js';
 import { muatSemuaOutlet, pilihOutletAktif, outletAktifSignal } from '../../data/outlet.js';
 import type { ProdukItem, TambahanItem, KategoriItem, OutletItem } from '../../data/db.js';
 import { cekMemberKantor, cekVoucherKantor } from '../../data/kantor-api.js';
+import { cekPegawaiByPhone } from '../../data/presensi.js';
 import { formatRupiah } from '../../util/rupiah.js';
 import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
 import { ModalPilihKasir } from '../../komponen/ModalPilihKasir.js';
@@ -14,6 +15,7 @@ import {
   jenisPesananSignal,
   namaPemesanSignal,
   memberAktifSignal,
+  pegawaiAktifSignal,
   rewardMemberSignal,
   voucherAktifSignal,
   setJenisPesanan,
@@ -78,7 +80,16 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           return;
         }
       }
-      // 2. Cek Member (nama atau no HP)
+      // 2. Cek Pegawai (berdasarkan no HP di Presensi donattou_hadir)
+      if (/^\d{8,}$/.test(q.replace(/\D/g, ''))) {
+        const peg = await cekPegawaiByPhone(q);
+        if (peg) {
+          pegawaiAktifSignal.value = peg;
+          setPesanCekKantor('');
+          return;
+        }
+      }
+      // 3. Cek Member (nama atau no HP)
       const resM = await cekMemberKantor(q);
       if (resM.ok && resM.member) {
         memberAktifSignal.value = resM.member;
@@ -86,7 +97,7 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
         setPesanCekKantor('');
         return;
       }
-      setPesanCekKantor('Tidak terdaftar sebagai Member/Voucher — dicatat sebagai nama pemesan.');
+      setPesanCekKantor('Tidak terdaftar sebagai Member/Pegawai/Voucher — dicatat sebagai nama pemesan.');
     } finally {
       setSedangCekKantor(false);
     }
@@ -1294,6 +1305,23 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           </div>
           {pesanCekKantor && (
             <p class="text-[10px] text-slate-500 leading-tight">{pesanCekKantor}</p>
+          )}
+          {pegawaiAktifSignal.value && (
+            <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[10.5px] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-amber-900 block truncate">
+                  Pegawai: {pegawaiAktifSignal.value.name}
+                </strong>
+                <span class="text-amber-700 font-bold">Label struk: [PEGAWAI]</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => { pegawaiAktifSignal.value = null; }}
+                class="text-rose-600 font-bold cursor-pointer px-1"
+              >
+                ✕
+              </button>
+            </div>
           )}
           {memberAktifSignal.value && (
             <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[10.5px] space-y-1">

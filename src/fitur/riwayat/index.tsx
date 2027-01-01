@@ -299,6 +299,21 @@ export function LayarRiwayat() {
                           </span>
                         ) : null;
                       })()}
+                      {item.pesanan.catatan?.includes('[PEGAWAI]') && (
+                        <span
+                          style={{
+                            fontSize: '0.6875rem',
+                            fontWeight: 700,
+                            color: '#b45309',
+                            background: '#fffbeb',
+                            border: '1px solid #fde68a',
+                            padding: '1px 6px',
+                            borderRadius: '4px',
+                          }}
+                        >
+                          PEGAWAI
+                        </span>
+                      )}
                       {(item.pesanan.catatan?.includes('[MEMBER]') || item.pesanan.catatan?.includes('Member:')) && (
                         <span
                           style={{
