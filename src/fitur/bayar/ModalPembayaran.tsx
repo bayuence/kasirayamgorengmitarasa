@@ -9,6 +9,7 @@ import {
   totalHargaSignal,
   memberAktifSignal,
   pegawaiAktifSignal,
+  diskonPegawaiSignal,
   voucherAktifSignal,
   totalQtySignal,
   itemKeranjangSignal,
@@ -19,7 +20,7 @@ import {
 } from '../../state/keranjang.js';
 import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
 import { simpanTransaksiBaru, type HasilTransaksi } from '../../data/outbox.js';
-import { kirimTransaksiMemberKantor, redeemVoucherKantor } from '../../data/kantor-api.js';
+import { kirimTransaksiMemberKantor, redeemVoucherKantor, redeemDiskonPegawaiKantor } from '../../data/kantor-api.js';
 import { formatTeksStruk, bagikanStruk } from '../../util/struk.js';
 import { cetakStrukBluetooth, printerTerhubungSignal } from '../../util/printer.js';
 import {
@@ -51,7 +52,12 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
   const voucherAktif = voucherAktifSignal.value;
   const memberAktif = memberAktifSignal.value;
   const pegawaiAktif = pegawaiAktifSignal.value;
-  const total = voucherAktif ? voucherAktif.final_total : subtotalKeranjang;
+  const diskonPegawai = diskonPegawaiSignal.value;
+  const total = diskonPegawai
+    ? diskonPegawai.final_total
+    : voucherAktif
+    ? voucherAktif.final_total
+    : subtotalKeranjang;
   const totalQty = totalQtySignal.value;
   const items = itemKeranjangSignal.value;
   const jenis = jenisPesananSignal.value || 'makan_di_tempat';
@@ -162,12 +168,17 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
         bayar: nominalBayar,
         kembalian,
         catatan: [
-          pegawaiAktif
+          diskonPegawai
+            ? `a.n. ${diskonPegawai.employee.name} [PEGAWAI]`
+            : pegawaiAktif
             ? `a.n. ${pegawaiAktif.name} [PEGAWAI]`
             : memberAktif
             ? `a.n. ${memberAktif.name} [MEMBER]`
             : namaPemesan
             ? `a.n. ${namaPemesan}`
+            : '',
+          diskonPegawai
+            ? `Diskon Pegawai: ${diskonPegawai.discount_rule.name} (-Rp ${diskonPegawai.discount_amount.toLocaleString('id-ID')})`
             : '',
           voucherAktif ? `Voucher: ${voucherAktif.code} (-Rp ${voucherAktif.discount_amount.toLocaleString('id-ID')})` : '',
           catatan,
@@ -186,6 +197,16 @@ export function ModalPembayaran({ isOpen, onClose }: ModalPembayaranProps) {
           notes: ringkasanItem,
         }).then((r) => {
           if (!r.ok) console.warn('Peringatan sinkronisasi Member Kantor:', r.error);
+        });
+      }
+      if (diskonPegawai?.employee?.phone) {
+        redeemDiskonPegawaiKantor({
+          phone: diskonPegawai.employee.phone,
+          order_ref: res.kodeTransaksi || res.nomorAntreanFormatted,
+          subtotal: subtotalKeranjang,
+          employee_discount_id: diskonPegawai.discount_rule.id,
+        }).then((r) => {
+          if (!r.ok) console.warn('Peringatan redeem Diskon Pegawai:', r.error);
         });
       }
       if (voucherAktif?.code) {

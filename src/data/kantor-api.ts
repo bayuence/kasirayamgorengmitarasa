@@ -38,6 +38,23 @@ export interface VoucherKantor {
   final_total: number;
 }
 
+export interface DiskonPegawaiKantor {
+  employee: {
+    id: string | number;
+    name: string;
+    phone: string;
+    division?: string | null;
+  };
+  discount_rule: {
+    id: string | number;
+    name: string;
+    discount_type: string;
+    discount_value: number;
+  };
+  discount_amount: number;
+  final_total: number;
+}
+
 export async function cekMemberKantor(
   q: string,
 ): Promise<{ ok: boolean; member?: MemberKantor; rewards?: RewardMemberKantor[]; error?: string }> {
@@ -149,7 +166,8 @@ export async function batalkanSinkronKantor(orderRef: string, catatan?: string |
   if (!orderRef) return;
   const hasMember = catatan?.includes('[MEMBER]') || catatan?.includes('Member:');
   const hasVoucher = catatan?.includes('Voucher:');
-  if (!hasMember && !hasVoucher) return;
+  const hasPegawai = catatan?.includes('[PEGAWAI]') || catatan?.includes('Diskon Pegawai:');
+  if (!hasMember && !hasVoucher && !hasPegawai) return;
 
   const body = JSON.stringify({
     business_unit: KANTOR_BUSINESS_UNIT,
@@ -169,5 +187,66 @@ export async function batalkanSinkronKantor(orderRef: string, catatan?: string |
       headers: getHeaders(),
       body,
     }).catch(() => {});
+  }
+  if (hasPegawai) {
+    fetch(`${KANTOR_API_BASE}/employee-discount/redeem`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+      body,
+    }).catch(() => {});
+  }
+}
+
+export async function cekDiskonPegawaiKantor(
+  phone: string,
+  subtotal: number,
+): Promise<{ ok: boolean; diskon?: DiskonPegawaiKantor; error?: string }> {
+  try {
+    const clean = phone.replace(/\D/g, '');
+    const url = `${KANTOR_API_BASE}/employee-discount/check?phone=${encodeURIComponent(clean)}&unit=${KANTOR_BUSINESS_UNIT}&subtotal=${Math.max(0, Math.round(subtotal))}`;
+    const res = await fetch(url, { method: 'GET', headers: getHeaders() });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok || !json?.employee || !json?.discount_rule) {
+      return { ok: false, error: json?.error || json?.message || `HTTP ${res.status}` };
+    }
+    return {
+      ok: true,
+      diskon: {
+        employee: json.employee,
+        discount_rule: json.discount_rule,
+        discount_amount: Number(json.discount_amount || 0),
+        final_total: Number(json.final_total ?? subtotal),
+      },
+    };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Gagal cek diskon pegawai' };
+  }
+}
+
+export async function redeemDiskonPegawaiKantor(params: {
+  phone: string;
+  order_ref: string;
+  subtotal: number;
+  employee_discount_id: string | number;
+}): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`${KANTOR_API_BASE}/employee-discount/redeem`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify({
+        phone: params.phone,
+        business_unit: KANTOR_BUSINESS_UNIT,
+        order_ref: params.order_ref,
+        subtotal: params.subtotal,
+        employee_discount_id: params.employee_discount_id,
+      }),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) {
+      return { ok: false, error: json?.error || json?.message || `HTTP ${res.status}` };
+    }
+    return { ok: true };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Gagal redeem diskon pegawai' };
   }
 }

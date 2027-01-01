@@ -2,7 +2,7 @@ import { useState, useEffect } from 'preact/hooks';
 import { muatMenuLokal, sinkronkanMenuDariSupabase } from '../../data/menu.js';
 import { muatSemuaOutlet, pilihOutletAktif, outletAktifSignal } from '../../data/outlet.js';
 import type { ProdukItem, TambahanItem, KategoriItem, OutletItem } from '../../data/db.js';
-import { cekMemberKantor, cekVoucherKantor } from '../../data/kantor-api.js';
+import { cekMemberKantor, cekVoucherKantor, cekDiskonPegawaiKantor } from '../../data/kantor-api.js';
 import { cekPegawaiByPhone } from '../../data/presensi.js';
 import { formatRupiah } from '../../util/rupiah.js';
 import { sessionSignal, getNamaKasirAktif } from '../../state/sesi.js';
@@ -16,6 +16,7 @@ import {
   namaPemesanSignal,
   memberAktifSignal,
   pegawaiAktifSignal,
+  diskonPegawaiSignal,
   rewardMemberSignal,
   voucherAktifSignal,
   setJenisPesanan,
@@ -80,11 +81,19 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           return;
         }
       }
-      // 2. Cek Pegawai (berdasarkan no HP di Presensi donattou_hadir)
+      // 2. Cek Diskon Pegawai & Pegawai Presensi (berdasarkan no HP 08...)
       if (/^\d{8,}$/.test(q.replace(/\D/g, ''))) {
+        const resD = await cekDiskonPegawaiKantor(q, totalHargaSignal.value);
+        if (resD.ok && resD.diskon) {
+          diskonPegawaiSignal.value = resD.diskon;
+          pegawaiAktifSignal.value = null;
+          setPesanCekKantor('');
+          return;
+        }
         const peg = await cekPegawaiByPhone(q);
         if (peg) {
           pegawaiAktifSignal.value = peg;
+          diskonPegawaiSignal.value = null;
           setPesanCekKantor('');
           return;
         }
@@ -1306,6 +1315,26 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           {pesanCekKantor && (
             <p class="text-[10px] text-slate-500 leading-tight">{pesanCekKantor}</p>
           )}
+          {diskonPegawaiSignal.value && (
+            <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[10.5px] flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <strong class="text-amber-900 block truncate">
+                  Pegawai: {diskonPegawaiSignal.value.employee.name}
+                  {diskonPegawaiSignal.value.employee.division ? ` - ${diskonPegawaiSignal.value.employee.division}` : ''}
+                </strong>
+                <span class="text-amber-800 font-bold block truncate">
+                  {diskonPegawaiSignal.value.discount_rule.name}: -{formatRupiah(diskonPegawaiSignal.value.discount_amount)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => { diskonPegawaiSignal.value = null; }}
+                class="text-rose-600 font-bold cursor-pointer px-1"
+              >
+                ✕
+              </button>
+            </div>
+          )}
           {pegawaiAktifSignal.value && (
             <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[10.5px] flex items-center justify-between gap-2">
               <div class="min-w-0">
@@ -1428,13 +1457,19 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-600">Total Tagihan</span>
             <div class="text-right">
-              {voucherAktifSignal.value && (
+              {(voucherAktifSignal.value || diskonPegawaiSignal.value) && (
                 <span class="text-[11px] text-slate-400 line-through mr-1.5 tabular-nums">
                   {formatRupiah(totalHargaSignal.value)}
                 </span>
               )}
               <span class="text-base font-black text-slate-900 tabular-nums">
-                {formatRupiah(voucherAktifSignal.value ? voucherAktifSignal.value.final_total : totalHargaSignal.value)}
+                {formatRupiah(
+                  diskonPegawaiSignal.value
+                    ? diskonPegawaiSignal.value.final_total
+                    : voucherAktifSignal.value
+                    ? voucherAktifSignal.value.final_total
+                    : totalHargaSignal.value,
+                )}
               </span>
             </div>
           </div>
