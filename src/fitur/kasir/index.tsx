@@ -92,6 +92,19 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
     }
   };
 
+  useEffect(() => {
+    const q = namaPemesanSignal.value.trim();
+    if (!q) {
+      setPesanCekKantor('');
+      return;
+    }
+    if (q.length < 3) return;
+    const timer = setTimeout(() => {
+      handleCekMemberAtauVoucher();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [namaPemesanSignal.value]);
+
   // Pop-up Ganti Cabang
   const [bukaModalCabang, setBukaModalCabang] = useState(false);
   const [daftarOutlet, setDaftarOutlet] = useState<OutletItem[]>([]);
@@ -127,7 +140,15 @@ export function LayarKasir({ bukaBayarAwal = false }: LayarKasirProps) {
     muatMenuLokal(outletAktifSignal.value?.id).then(({ produk, tambahan, kategori }) => {
       setProdukList(produk);
       setTambahanList(tambahan);
-      setKategoriList(kategori || []);
+      const kategoriFinal =
+        kategori && kategori.length > 0
+          ? kategori
+          : Array.from(new Set(produk.map((p) => p.kategori).filter(Boolean))).map((nama, idx) => ({
+              id: nama,
+              nama,
+              urutan: idx + 1,
+            }));
+      setKategoriList(kategoriFinal);
       setLoading(false);
     });
   };

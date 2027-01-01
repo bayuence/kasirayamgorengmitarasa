@@ -22,6 +22,7 @@ export function LayarRiwayat() {
   const [outletPilih, setOutletPilih] = useState<string>('semua');
   const [tanggalPilih, setTanggalPilih] = useState<string>(getTanggalLokal());
   const [cari, setCari] = useState('');
+  const [filterPromo, setFilterPromo] = useState<'semua' | 'member' | 'voucher'>('semua');
   const [loading, setLoading] = useState(true);
   const [pesananDipilih, setPesananDipilih] = useState<PesananDenganItem | null>(null);
   const [modalBatal, setModalBatal] = useState(false);
@@ -114,6 +115,8 @@ export function LayarRiwayat() {
 
   const pesananTersaring = daftarPesanan.filter((item) => {
     if (outletPilih !== 'semua' && item.pesanan.outlet_id !== outletPilih) return false;
+    if (filterPromo === 'member' && !item.pesanan.catatan?.includes('[MEMBER]') && !item.pesanan.catatan?.includes('Member:')) return false;
+    if (filterPromo === 'voucher' && !item.pesanan.catatan?.includes('Voucher:')) return false;
     if (!cari.trim()) return true;
     const kataKunci = cari.toLowerCase().trim();
     return (
@@ -209,6 +212,33 @@ export function LayarRiwayat() {
         >
           {pesananTersaring.length} Transaksi
         </div>
+      </div>
+
+      {/* Filter Cepat Member & Voucher */}
+      <div class="no-print" style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
+        {[
+          { id: 'semua', label: 'Semua' },
+          { id: 'member', label: 'Member' },
+          { id: 'voucher', label: 'Voucher' },
+        ].map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => setFilterPromo(f.id as 'semua' | 'member' | 'voucher')}
+            style={{
+              padding: '5px 12px',
+              borderRadius: '999px',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              border: filterPromo === f.id ? '1px solid #0f172a' : '1px solid #e2e8f0',
+              background: filterPromo === f.id ? '#0f172a' : '#ffffff',
+              color: filterPromo === f.id ? '#ffffff' : '#475569',
+              cursor: 'pointer',
+            }}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
 
       {loading ? (
@@ -527,6 +557,12 @@ export function LayarRiwayat() {
             </div>
 
             {/* Ringkasan Biaya */}
+            {pesananDipilih.pesanan.catatan && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.8125rem', color: '#475569' }}>
+                <span>Keterangan:</span>
+                <span style={{ fontWeight: 600, textAlign: 'right' }}>{pesananDipilih.pesanan.catatan}</span>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.875rem' }}>
               <span>Total:</span>
               <strong class="tabular-nums">{formatRupiah(pesananDipilih.pesanan.total)}</strong>

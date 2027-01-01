@@ -710,7 +710,7 @@ export function LayarLaporan() {
               {/* Card Omzet */}
               <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md">
                 <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
-                  1. Total Penjualan (Omzet)
+                  1. Total Penjualan
                 </span>
                 <span class="text-xl sm:text-2xl font-black block mt-1 tabular-nums">
                   {formatRupiah(aktif.totalOmzet)}
@@ -718,6 +718,27 @@ export function LayarLaporan() {
                 <p class="text-[10px] text-slate-400 mt-1">
                   {aktif.jumlahTransaksi} transaksi lunas
                 </p>
+                <div class="mt-2.5 pt-2 border-t border-slate-700/80 space-y-1 text-[11px]">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">HPP (Modal):</span>
+                    <strong class="font-bold text-amber-300 tabular-nums">{formatRupiah(aktif.totalHpp)}</strong>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Potongan Voucher:</span>
+                    <strong class="font-bold text-indigo-300 tabular-nums">
+                      -{formatRupiah(
+                        aktif.daftarPesanan.reduce((sum, d) => {
+                          const m = d.pesanan.catatan?.match(/Voucher:.*?-Rp\s*([\d.]+)/);
+                          return sum + (m ? Number(m[1].replace(/\./g, '')) : 0);
+                        }, 0),
+                      )}
+                    </strong>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400">Laba Keuntungan:</span>
+                    <strong class="font-black text-emerald-400 tabular-nums">{formatRupiah(aktif.labaBersih)}</strong>
+                  </div>
+                </div>
               </div>
 
               {/* Card Uang Fisik di Laci / Setoran Tunai */}
@@ -799,7 +820,6 @@ export function LayarLaporan() {
                 sub={aktif.totalOmzet > 0 ? `${Math.round((aktif.totalQris / aktif.totalOmzet) * 100)}% dari omzet` : '—'} />
               <KartuStat label="Transfer Diterima" nilai={formatRupiah(aktif.totalTransfer)} warna="text-sky-700"
                 sub={aktif.totalOmzet > 0 ? `${Math.round((aktif.totalTransfer / aktif.totalOmzet) * 100)}% dari omzet` : '—'} />
-              <KartuStat label="Rata-rata / Nota" nilai={formatRupiah(aktif.rataRataTransaksi)} sub="per transaksi" />
               <KartuStat label="Transaksi Terbesar" nilai={formatRupiah(aktif.transaksiTerbesar)} warna="text-emerald-700" sub="1 nota tertinggi" />
               <KartuStat label="Total Item Terjual" nilai={String(aktif.jumlahItem)} sub="porsi / unit" />
               <KartuStat label="Total Kas Awal" nilai={formatRupiah(aktif.totalKasAwal)} sub={`${uangAwalAktif.length} sesi kasir`} />
